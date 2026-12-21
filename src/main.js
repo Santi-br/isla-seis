@@ -136,7 +136,7 @@ async function start() {
     tagBox.replaceChildren();
     tags = list.map(t => {
       const el = document.createElement(t.onTap ? 'button' : 'span');
-      el.className = t.onTap ? 'spot' : t.big ? 'tag big' : 'tag';
+      el.className = t.onTap ? 'spot' : t.no ? 'tag no' : t.big ? 'tag big' : 'tag';
       if (t.onTap) { el.setAttribute('aria-label', t.name); el.addEventListener('click', () => t.onTap(el)); } else el.textContent = t.text;
       tagBox.append(el);
       return { el, pos: v3(t.pos.x, t.pos.y, t.pos.z) };

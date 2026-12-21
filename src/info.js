@@ -13,13 +13,13 @@ export function describe(d) {
       return [name, `Da ${res}. Hay ${count} en el tablero. Este produce cuando los dados suman ${d.n}.`];
     }
     case 'token': return [`Número ${d.n}`, `Si los dados suman ${d.n}, este terreno produce. Pasa ${chance(d.n)} de cada 36 tiradas${chance(d.n) === 1 ? '' : ', y los puntitos te lo recuerdan'}.`];
-    case 'town': return ['Poblado', `Vale 1 punto. Se apoya en una esquina y recibe 1 recurso de cada terreno que toca. Este es del jugador ${PLAYER_NAMES[d.player]}.`];
-    case 'city': return ['Ciudad', `Vale 2 puntos y recibe 2 recursos en vez de 1. Se construye reemplazando un poblado. Esta es del jugador ${PLAYER_NAMES[d.player]}.`];
+    case 'town': return ['Casa', `Vale 1 punto. Se apoya en una esquina y recibe 1 recurso de cada terreno que toca. Esta es del jugador ${PLAYER_NAMES[d.player]}.`];
+    case 'city': return ['Ciudad', `Vale 2 puntos y recibe 2 recursos en vez de 1. Se construye reemplazando una casa. Esta es del jugador ${PLAYER_NAMES[d.player]}.`];
     case 'road': return ['Camino', `Va en el borde entre dos esquinas y te deja llegar a lugares nuevos. Este es del jugador ${PLAYER_NAMES[d.player]}.`];
     case 'robber': return ['Ladrón', 'El terreno donde está parado no produce. Se mueve cuando los dados suman 7.'];
     case 'port': return ['Puerto', d.port === '3:1'
-      ? 'Con un poblado o ciudad en este puerto, cambiás 3 recursos iguales por 1 a elección.'
-      : `Con un poblado o ciudad en este puerto, cambiás 2 ${PLURAL[d.port]} por 1 recurso a elección.`];
+      ? 'Con una casa o ciudad en este puerto, cambiás 3 recursos iguales por 1 a elección.'
+      : `Con una casa o ciudad en este puerto, cambiás 2 ${PLURAL[d.port]} por 1 recurso a elección.`];
     case 'deck': return [`Mazo de ${PLURAL[d.res]}`, 'Hay 19 cartas de cada recurso. De acá salen las que producen los terrenos y acá vuelven cuando construís.'];
     case 'dev': return ['Cartas de desarrollo', 'Son 25 y se compran boca abajo. Cada una cuesta 1 roca, 1 oveja y 1 trigo.'];
     case 'cost': return ['Tabla de costos', 'Qué recursos pagás para construir cada cosa. Conviene tenerla siempre a la vista.'];

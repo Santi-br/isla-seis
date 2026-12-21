@@ -1,8 +1,9 @@
 // Panel del tutorial: portada, pasos, tareas, preguntas e índice.
 import { CHAPTERS } from './tutorial.js';
 
+const RES = { madera: 'madera', arcilla: 'ladrillo', lana: 'oveja', trigo: 'trigo', mineral: 'roca', dev: 'desarrollo' };
 const $ = s => document.querySelector(s);
-const KEY = 'isla-seis-paso';
+const KEY = 'isla-seis-paso-3';
 const memo = {
   get: () => { try { return +localStorage.getItem(KEY) || 0; } catch { return 0; } },
   set: v => { try { localStorage.setItem(KEY, v); } catch { /* sin guardado */ } },
@@ -11,7 +12,7 @@ const memo = {
 export function createGuide({ tutorial, stage, shoot, setTags, setFree }) {
   const { steps, stateAt, points } = tutorial;
   const box = $('#lesson'), title = $('#title'), say = $('#say'), choices = $('#choices'), next = $('#next'), back = $('#back');
-  const chapter = $('#chapter'), score = $('#score'), index = $('#index'), track = $('.track');
+  const chapter = $('#chapter'), score = $('#score'), index = $('#index'), phase = $('#phase'), track = $('.track');
   const done = new Set();
   let cur = -1, run = 0, mode = 'home', lastShot = null;
 
@@ -47,6 +48,49 @@ export function createGuide({ tutorial, stage, shoot, setTags, setFree }) {
   function restart() { done.clear(); go(0); }
   function leave() { run++; box.hidden = true; mode = 'free'; setFree(true); }
 
+  // Muestra turnos de a uno: tira o pone piezas, deja el cartel y pasa al siguiente. Devuelve false si se interrumpe.
+  async function playTurns(turns, state, mine) {
+    const tags = [];
+    for (const t of turns) {
+      if (t.roll) await stage.roll(t.roll, 'center', { ms: 800, src: t.src });
+      if (mine !== run) return false;
+      t.do(state); stage.apply(state); tags.push(t.tag); setTags(tags);
+      await new Promise(r => setTimeout(r, t.roll ? 350 : 1100));
+      if (mine !== run) return false;
+    }
+    return true;
+  }
+
+  const shake = el => { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); };
+  const askSpots = spots => setTags(spots.map(s => ({ ...s, onTap: el => { if (s.good) return finish(); shake(el); message(s.no, 'hint'); } })));
+
+  // Tocar varios lugares: cada uno manda su carta a la mano.
+  function askCollect(task, state) {
+    const left = [...task.collect];
+    const draw = () => setTags(left.map(c => ({ ...c, onTap: () => {
+      left.splice(left.indexOf(c), 1);
+      if (c.res) { state.hand.push(c.res); stage.apply(state, { from: { [c.res]: c.pos } }); }
+      if (!left.length) return finish();
+      message(c.say, 'good'); draw();
+    } })));
+    draw();
+  }
+  // Tocar cartas de la mano: para pagar (need) o para descartar (count).
+  function askCards(task, state) {
+    const need = task.need && [...task.need], picked = [];
+    const draw = () => setTags(stage.handSpots().map(c => ({ pos: c.pos, name: `Carta de ${RES[c.res]}`, onTap: el => {
+      if (need && !need.includes(c.res)) { shake(el); return message(task.no, 'hint'); }
+      need?.splice(need.indexOf(c.res), 1);
+      state.hand.splice(state.hand.indexOf(c.res), 1); picked.push(c.res);
+      const left = need ? need.length : task.count - picked.length;
+      if (left) { stage.apply(state); message(task.more(left), 'good'); return draw(); }
+      task.picked = picked;
+      if (!task.spots) return finish();
+      stage.apply(state); frame(task.shot); message(task.then, 'good'); askSpots(task.spots);
+    } })));
+    draw();
+  }
+
   async function go(i) {
     const mine = ++run, st = steps[i], ready = done.has(i), onward = i === cur + 1;
     cur = i; mode = 'step'; memo.set(i);
@@ -73,26 +117,35 @@ export function createGuide({ tutorial, stage, shoot, setTags, setFree }) {
 
     const state = stateAt(i, ready);
     showScore(state); setTags([]);
-    frame(st.shot);
+    frame((ready && st.task?.shot) || st.shot);
+    phase.hidden = st.phase === undefined;
+    [...phase.children].forEach((li, k) => { const on = st.phase === k || st.phase === 'all'; li.classList.toggle('on', on); st.phase === k ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current'); });
     if (st.roll && onward) { await stage.roll(st.roll, 'center'); if (mine !== run) return; }
+    if (st.turns && onward) {
+      stage.raise(); stage.apply(stateAt(i - 1, true));
+      await playTurns(st.turns, stateAt(i - 1, true), mine);
+      return;
+    }
     stage.raise(st.raise || (ready && st.task?.raise) || []);
     stage.apply(state, { from: st.from });
-    if (st.task?.spots && !ready) setTags(st.task.spots.map(s => ({ ...s, onTap: el => {
-      if (s.good) return finish();
-      el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope');
-      message(s.no, 'hint');
-    } })));
+    if (st.cheer) setTimeout(() => mine === run && stage.cheer(), 1100);
+    if (st.task?.collect && !ready) askCollect(st.task, state);
+    else if ((st.task?.need || st.task?.count) && !ready) askCards(st.task, state);
+    else if (st.task?.spots && !ready) askSpots(st.task.spots);
     else if (st.look) setTags(st.look.map(l => ({ ...l, onTap: el => {
       document.querySelectorAll('.spot.on').forEach(o => o.classList.remove('on'));
       el.classList.add('on'); message(l.say);
     } })));
     else if (st.tags) setTags(st.tags);
+    else if (st.turns || (ready && st.task?.turns)) setTags((st.turns || st.task.turns).map(t => t.tag));
   }
 
   async function finish() {
     const i = cur, task = steps[i].task, mine = ++run;
     done.add(i); setTags([]); choices.replaceChildren();
     if (task.roll) { next.disabled = true; await stage.roll(task.roll, 'center'); if (mine !== run) return; next.disabled = false; }
+    if (task.turns) { next.disabled = true; if (!await playTurns(task.turns, stateAt(i, false), mine)) return; next.disabled = false; }
+    if (task.shot && lastShot !== task.shot) frame(task.shot);
     const state = stateAt(i, true);
     stage.raise(task.raise || []);
     stage.apply(state, { from: task.from });

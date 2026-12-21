@@ -95,14 +95,14 @@ export function createStage({ set, tween }) {
       d.quaternion.copy(dieQuaternion(vals[i], 0.35 + i * 0.6));
     });
   }
-  function roll(vals, at) {
+  function roll(vals, at, { ms = 1050, src } = {}) {
     return Promise.all(set.dice.map((d, i) => {
       const u = d.userData, id = (u.moveId = (u.moveId || 0) + 1), p1 = die(i)[at];
-      const p0 = at === 'center' ? { x: -13 + i * 2.5, z: 29 } : { x: d.position.x, z: d.position.z };
+      const p0 = src ? { x: src.x + i * 2.5, z: src.z } : at === 'center' ? { x: -13 + i * 2.5, z: 29 } : { x: d.position.x, z: d.position.z };
       u.at = at;
       const q = dieQuaternion(vals[i], 0.35 + i * 0.6), spin = new THREE.Quaternion();
       const axis = new THREE.Vector3(0.7 + Math.random() * 0.4, Math.random() * 0.3, -0.6 + Math.random() * 0.4).normalize();
-      return tween(1050, k => {
+      return tween(ms, k => {
         if (u.moveId !== id) return;
         const e = 1 - Math.pow(1 - k, 2.4), hop = Math.abs(Math.sin(Math.pow(k, 0.75) * Math.PI * 2.5)) * Math.pow(1 - k, 1.4) * 6;
         d.position.set(p0.x + (p1.x - p0.x) * e, 0.85 + hop + Math.sin(Math.min(1, (1 - e) * 1.2) * Math.PI) * 0.4, p0.z + (p1.z - p0.z) * e);
@@ -130,5 +130,18 @@ export function createStage({ set, tween }) {
     move(set.robber, { x: t.x - (t.n ? 2.1 : 0), y: TOP, z: t.z + (t.n ? 0.5 : 0), ry: 0 }, { arc: 6, ms: 800 });
     for (const [which, m] of Object.entries(set.awards)) move(m, state.awards[which] ? { x: which === 'road' ? -11 : 11, y: 0, z: 27.2, ry: 0 } : m.userData.home, { arc: 5, ms: 800 });
   }
-  return { apply, roll, raise, move };
+  // Dónde está cada carta de la mano, alternando altura para que los puntos no se pisen.
+  const handSpots = () => hand.map((c, i) => {
+    const a = (i - (hand.length - 1) / 2) * Math.min(0.13, 0.8 / hand.length), r = 26 + (i % 2 ? -1.8 : 1.8);
+    return { res: c.res, pos: { x: Math.sin(a) * r, y: 0.5, z: 59.5 - Math.cos(a) * r } };
+  });
+  // Festejo: las casas y ciudades de la persona saltan una tras otra.
+  function cheer() {
+    let i = 0;
+    for (const [key, m] of onBoard) if (/^(town|city)0/.test(key)) {
+      const id = m.userData.moveId;
+      tween(1500, k => { if (m.userData.moveId === id) m.position.y = TOP + Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k) * 4.5; }, i++ * 140);
+    }
+  }
+  return { apply, roll, raise, move, handSpots, cheer };
 }

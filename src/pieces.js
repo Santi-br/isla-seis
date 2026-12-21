@@ -75,7 +75,7 @@ export function createSet(board, { small }) {
     g.translate(0, 0, -(d - 0.12) / 2);
     return g;
   };
-  // Poblado: cabaña de techo inclinado con chimenea. Ciudad: cabaña más torre.
+  // Casa: cabaña de techo inclinado con chimenea. Ciudad: cabaña más torre.
   const townGeo = extrude([[-0.72, 0], [0.72, 0], [0.72, 0.78], [0.42, 0.98], [0.42, 1.36], [0.12, 1.36], [0.12, 1.18], [-0.3, 1.46], [-0.72, 0.98]], 1.1);
   const cityGeo = extrude([[-1.2, 0], [1.2, 0], [1.2, 0.95], [0.66, 1.4], [0.02, 0.98], [0.02, 1.95], [-0.32, 1.95], [-0.32, 1.72], [-0.86, 1.72], [-0.86, 1.95], [-1.2, 1.95]], 1.15);
   const roadGeo = new RoundedBoxGeometry(2.85, 0.52, 0.56, 4, 0.14);

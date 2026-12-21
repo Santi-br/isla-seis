@@ -69,7 +69,7 @@ export function buildBoard(seed) {
     return { kind: kinds[k], a, b, e, x: mx + ((mx - tile.x) / l) * 2.05, z: mz + ((mz - tile.z) / l) * 2.05 };
   });
 
-  // Una partida recién empezada, respetando la distancia entre poblados.
+  // Una partida recién empezada, respetando la distancia entre casas.
   const other = (e, v) => (e.a === v ? e.b : e.a);
   const buildings = [], roads = [];
   const score = v => v.tiles.reduce((s, t) => s + (t.n ? pips(t.n) : 0), 0) + rng() * 5;

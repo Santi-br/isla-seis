@@ -267,7 +267,7 @@ export const costCard = color => canvasTex(640, 800, (ctx, w, h) => {
   cardBase(ctx, w, h);
   ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(24, 24, w - 48, 116, 26); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.font = `800 62px ${FONT}`; ctx.fillText('Construir', 56, 104);
-  [['Camino', ['madera', 'arcilla']], ['Poblado', ['madera', 'arcilla', 'lana', 'trigo']], ['Ciudad', ['trigo', 'trigo', 'mineral', 'mineral', 'mineral']], ['Desarrollo', ['mineral', 'lana', 'trigo']]]
+  [['Camino', ['madera', 'arcilla']], ['Casa', ['madera', 'arcilla', 'lana', 'trigo']], ['Ciudad', ['trigo', 'trigo', 'mineral', 'mineral', 'mineral']], ['Desarrollo', ['mineral', 'lana', 'trigo']]]
     .forEach(([name, list], i) => {
       const y = 188 + i * 152;
       ctx.fillStyle = INK; ctx.font = `750 42px ${FONT}`; ctx.fillText(name, 44, y + 20);

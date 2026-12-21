@@ -13,11 +13,12 @@ export function planLesson(board) {
   const step = [port.a, port.b].find(v => edgeBetween(A, v)), P = step === port.a ? port.b : port.a;
   const firstRoad = v => board.roads.find(r => r.e.a === v || r.e.b === v).e;
   const rivals = board.buildings.filter(b => b.player !== 0).map(b => ({ player: b.player, v: b.v, e: firstRoad(b.v) }));
-  const round1 = rivals.slice(0, 3), round2 = rivals.slice(3);
+  // Sentido del reloj visto desde arriba: mostaza (3), ciruela (2), coral (1) y la persona (0), que queda última.
+  const round1 = [3, 2, 1].map(p => rivals.slice(0, 3).find(r => r.player === p)), round2 = [1, 2, 3].map(p => rivals.slice(3).find(r => r.player === p));
   const busyV = new Set([...rivals.map(r => r.v), A, B, P]), busyE = new Set(rivals.map(r => r.e));
   const free = v => !busyV.has(v) && !v.edges.some(e => busyV.has(other(e, v)));
 
-  // Ruta de tres caminos desde A, que termina donde cabe otro poblado.
+  // Ruta de tres caminos desde A, que termina donde cabe otra casa.
   let trail = null;
   (function walk(v, path) {
     if (trail) return;
@@ -42,9 +43,13 @@ export function planLesson(board) {
   const target = land.filter(t => touching(t, foe) && !touching(t, own)).sort((a, b) => pips(b.n) - pips(a.n))[0];
   const victim = rivals.find(r => r.v.tiles.includes(target)).player;
   const lonely = land.find(t => !touching(t, foe) && !touching(t, own));
+  // Esquina de muestra: tres terrenos y tres números distintos, cerca del centro.
+  const demo = board.vertices.filter(v => v !== A && v.tiles.length === 3 && v.tiles.every(t => t.n) && new Set(v.tiles.map(t => t.type)).size === 3 && new Set(v.tiles.map(t => t.n)).size === 3)
+    .sort((p, q) => Math.hypot(p.x, p.z) - Math.hypot(q.x, q.z))[0];
+  const banned = [...new Set(round1.flatMap(r => r.v.edges.map(e => other(e, r.v))))];
   const selfish = A.tiles.find(t => t.n === 8) || A.tiles[0];
   return {
-    A, B, P, D, step, port, trail, near, poor, target, victim, lonely, selfish, round1, round2, rivals,
+    A, B, P, D, step, port, trail, demo, banned, near, poor, target, victim, lonely, selfish, round1, round2, rivals,
     desert: board.tiles.find(t => !t.n), eA: edgeBetween(A, step), eP: edgeBetween(step, P), eB: firstRoad(B),
   };
 }

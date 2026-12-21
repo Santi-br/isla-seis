@@ -36,6 +36,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 #tags > * { position: absolute; left: 0; top: 0; }
 .tag { margin: -.95rem 0 0; transform: translateX(-50%); background: var(--pine); color: var(--paper); font-weight: 700; font-size: .95rem; line-height: 1.2; padding: .35rem .7rem; border-radius: 8px; white-space: nowrap; }
 .tag.big { font-size: 1.35rem; font-weight: 800; background: var(--sun); color: var(--ink); }
+.tag.no { margin: 0; transform: translate(-50%, -50%); width: 26px; height: 26px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: #b8432c; border: 2px solid var(--paper); font-size: .85rem; line-height: 1; }
 .spot { pointer-events: auto; width: 48px; height: 48px; min-height: 0; padding: 0; margin: -24px 0 0 -24px; border-radius: 50%; }
 .spot::before, .spot::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; }
 .spot::before { background: var(--sun); border: 4px solid var(--paper); box-shadow: 0 3px 9px rgb(10 25 20 / .5); transition: scale .18s; }
@@ -50,7 +51,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 
 /* Panel del tutorial */
 #lesson { position: fixed; left: 1.5rem; top: 50%; transform: translateY(-50%); width: min(25rem, 38vw); max-height: calc(100dvh - 2rem); overflow-y: auto; background: var(--pine); border-radius: 16px; padding: .9rem 1.4rem 1.4rem; scrollbar-color: var(--pine-2) transparent; }
-#lesson[hidden], #score[hidden], .foot [hidden] { display: none; }
+#lesson[hidden], #score[hidden], #phase[hidden], .foot [hidden] { display: none; }
 .top { display: flex; align-items: center; margin: 0 -.7rem 0 -.8rem; }
 #chapter { display: flex; align-items: center; gap: .35rem; padding: 0 .8rem; color: var(--soft); }
 #chapter svg { transition: rotate .2s; }
@@ -60,6 +61,10 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 #score[hidden] + #exit { margin-left: auto; }
 .track { height: 5px; border-radius: 3px; background: var(--pine-2); overflow: hidden; margin: .3rem 0 1.3rem; }
 #bar { height: 100%; background: var(--sun); transform-origin: left; transition: scale .5s cubic-bezier(.16,1,.3,1); }
+/* Las tres partes del turno, siempre a la vista mientras se juega */
+#phase { display: flex; gap: .4rem; list-style: none; margin: 0 0 1.1rem; padding: 0; }
+#phase li { flex: 1; text-align: center; padding: .3rem .2rem; border-radius: 8px; background: var(--pine-2); color: var(--soft); font-weight: 700; font-size: .92rem; transition: background .25s, color .25s; }
+#phase li.on { background: var(--paper); color: var(--ink); }
 #title { font-size: 1.85rem; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
 #say { margin-top: .7rem; font-size: 1.125rem; line-height: 1.45; color: #dbe7e1; text-wrap: pretty; min-height: 5.8em; }
 #say[data-tone="good"] { color: #ffdc8a; }
@@ -79,9 +84,9 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 #index { display: none; }
 .indexing #index { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 0 -.8rem; }
 #index button { text-align: left; }
-.indexing :is(.body, #choices, .foot) { display: none; }
+.indexing :is(#phase, .body, #choices, .foot) { display: none; }
 #lesson.home { padding-top: 1.5rem; }
-.home :is(.top, .track, .foot) { display: none; }
+.home :is(.top, .track, #phase, .foot) { display: none; }
 .home #title { font-size: 3.1rem; letter-spacing: -.035em; line-height: .95; }
 .home #say { min-height: 0; }
 .home #choices { margin-top: 1.3rem; }
@@ -99,6 +104,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 @media (max-width: 760px) and (orientation: portrait) {
   #lesson { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; border-radius: 18px 18px 0 0; padding: .4rem 1.15rem max(1rem, env(safe-area-inset-bottom)); max-height: 62dvh; }
   .track { margin: .1rem 0 .85rem; }
+  #phase { margin-bottom: .7rem; }
   #title { font-size: 1.45rem; }
   #say { font-size: 1.03rem; margin-top: .4rem; min-height: 4.4em; }
   #lesson.home { padding-top: 1.3rem; }
@@ -109,6 +115,8 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 @media (max-height: 480px) and (orientation: landscape) {
   #lesson { left: max(.6rem, env(safe-area-inset-left)); width: 42vw; max-height: calc(100dvh - 1rem); padding: .2rem 1rem .8rem; }
   .track { margin: 0 0 .6rem; }
+  #phase { margin-bottom: .45rem; }
+  #phase li { padding: .12rem .2rem; font-size: .82rem; }
   #title { font-size: 1.25rem; }
   #say { font-size: .95rem; margin-top: .3rem; min-height: 4.4em; }
   .home #title { font-size: 2rem; }
