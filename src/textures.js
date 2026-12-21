@@ -148,9 +148,16 @@ export function icon(ctx, res, x, y, s) {
       ctx.fillStyle = '#f0977a'; ctx.fillRect(bx + 6, by + 4, 24, 4);
     }
   } else if (res === 'lana') {
-    // Pasto detrás, para que la oveja blanca se lea sobre cartón claro.
-    ctx.fillStyle = '#86b445'; ctx.beginPath(); ctx.ellipse(0, 6, 50, 38, 0, 0, 7); ctx.fill();
-    sheep(ctx, -4, 0, 1.7, false);
+    // Oveja sola, con contorno oscuro para que se lea sobre cartón claro incluso en chico.
+    const dark = '#2b3336', wool = [[-26, 2, 17], [-20, -15, 16], [-2, -22, 17], [16, -14, 15], [20, 4, 15], [6, 13, 16], [-14, 14, 16], [-3, -3, 22]];
+    ctx.strokeStyle = dark; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    for (const x of [-22, -9, 5, 17]) { ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, 42); ctx.stroke(); }
+    for (const [x, y, r] of wool) dot(ctx, x, y, r + 4.5, dark);
+    for (const [x, y, r] of wool) dot(ctx, x, y, r, '#fffdf6');
+    ctx.fillStyle = dark;
+    for (const [x, y, t] of [[18, -21, -0.5], [47, -20, 0.5]]) { ctx.beginPath(); ctx.ellipse(x, y, 10, 5.5, t, 0, 7); ctx.fill(); }
+    ctx.beginPath(); ctx.ellipse(33, -9, 13, 18, -0.2, 0, 7); ctx.fill();
+    dot(ctx, 28, -13, 3, '#fffdf6'); dot(ctx, 38, -14, 3, '#fffdf6');
   }
   else if (res === 'trigo') {
     for (const a of [-0.42, 0, 0.42]) {
