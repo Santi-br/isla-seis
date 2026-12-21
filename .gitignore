@@ -1,0 +1,7 @@
+node_modules/
+dist/
+Isla Seis.html
+# Notas internas de trabajo
+.claude/
+CLAUDE.md
+PRODUCT.md
