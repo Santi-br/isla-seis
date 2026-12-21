@@ -1,6 +1,6 @@
 const TERRAIN = {
-  bosque: ['Bosque', 'madera', 4], arcilla: ['Colinas', 'ladrillos', 3], pradera: ['Pradera', 'ovejas', 4],
-  campo: ['Campo', 'trigo', 4], montana: ['Montaña', 'rocas', 3],
+  bosque: ['Bosque', 'madera'], arcilla: ['Colinas', 'ladrillos'], pradera: ['Pradera', 'ovejas'],
+  campo: ['Campo', 'trigo'], montana: ['Montaña', 'rocas'],
 };
 const PLURAL = { madera: 'maderas', arcilla: 'ladrillos', lana: 'ovejas', trigo: 'trigos', mineral: 'rocas' };
 export const PLAYER_NAMES = ['turquesa', 'coral', 'ciruela', 'mostaza'];
@@ -9,8 +9,8 @@ export function describe(d) {
   switch (d.kind) {
     case 'tile': {
       if (d.type === 'desierto') return ['Desierto', 'No da nada y no lleva número. El ladrón empieza la partida acá.'];
-      const [name, res, count] = TERRAIN[d.type];
-      return [name, `Da ${res}. Hay ${count} en el tablero. Este produce cuando los dados suman ${d.n}.`];
+      const [name, res] = TERRAIN[d.type];
+      return [name, `Da ${res}. Produce cuando los dados suman ${d.n}.`];
     }
     case 'token': return [`Número ${d.n}`, `Si los dados suman ${d.n}, este terreno produce. Pasa ${chance(d.n)} de cada 36 tiradas${chance(d.n) === 1 ? '' : ', y los puntitos te lo recuerdan'}.`];
     case 'town': return ['Casa', `Vale 1 punto. Se apoya en una esquina y recibe 1 recurso de cada terreno que toca. Esta es del jugador ${PLAYER_NAMES[d.player]}.`];
@@ -20,8 +20,8 @@ export function describe(d) {
     case 'port': return ['Puerto', d.port === '3:1'
       ? 'Con una casa o ciudad en este puerto, cambiás 3 recursos iguales por 1 a elección.'
       : `Con una casa o ciudad en este puerto, cambiás 2 ${PLURAL[d.port]} por 1 recurso a elección.`];
-    case 'deck': return [`Mazo de ${PLURAL[d.res]}`, 'Hay 19 cartas de cada recurso. De acá salen las que producen los terrenos y acá vuelven cuando construís.'];
-    case 'dev': return ['Cartas de desarrollo', 'Son 25 y se compran boca abajo. Cada una cuesta 1 roca, 1 oveja y 1 trigo.'];
+    case 'deck': return [`Mazo de ${PLURAL[d.res]}`, 'De acá salen las cartas que dan los terrenos, y acá vuelven cuando construís.'];
+    case 'dev': return ['Cartas de desarrollo', 'Se compran boca abajo. Cada una cuesta 1 roca, 1 oveja y 1 trigo.'];
     case 'cost': return ['Tabla de costos', 'Qué recursos pagás para construir cada cosa. Conviene tenerla siempre a la vista.'];
     case 'award': return d.which === 'road'
       ? ['Camino más largo', 'Vale 2 puntos. Es de quien tenga la ruta continua más larga, con 5 caminos como mínimo.']

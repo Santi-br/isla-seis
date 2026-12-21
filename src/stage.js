@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { TOP, dieQuaternion } from './pieces.js';
 
 const ORDER = ['madera', 'arcilla', 'lana', 'trigo', 'mineral', 'dev'];
+const TOKEN_TOP = 0.21; // de la cara del tablero a la cara de la ficha
 const ease = t => 1 - Math.pow(1 - t, 3);
 
 export function createStage({ set, tween }) {
@@ -126,8 +127,8 @@ export function createStage({ set, tween }) {
   function apply(state, { from } = {}) {
     setPieces(state); setHand(state.hand, from); setShown(state.shown); setDice(state.dice);
     const t = state.robber;
-    // Al costado del número, para que se siga leyendo.
-    move(set.robber, { x: t.x - (t.n ? 2.1 : 0), y: TOP, z: t.z + (t.n ? 0.5 : 0), ry: 0 }, { arc: 6, ms: 800 });
+    // Parado sobre la ficha del número, como en la mesa: así se ve qué número bloquea.
+    move(set.robber, { x: t.x, y: TOP + (t.n ? TOKEN_TOP : 0), z: t.z, ry: 0 }, { arc: 6, ms: 800 });
     for (const [which, m] of Object.entries(set.awards)) move(m, state.awards[which] ? { x: which === 'road' ? -11 : 11, y: 0, z: 27.2, ry: 0 } : m.userData.home, { arc: 5, ms: 800 });
   }
   // Dónde está cada carta de la mano, alternando altura para que los puntos no se pisen.
