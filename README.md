@@ -1,9 +1,9 @@
-# Isla Seis
+# Aprendé juegos de mesa en 3D
 
-Un tutorial interactivo en 3D para aprender a jugar a Catán, paso a paso y desde el navegador. Funciona en celular y computadora.
+Tutoriales interactivos en 3D para aprender a jugar, paso a paso y desde el navegador. Funcionan en celular y computadora.
 
-- **Tutorial:** una partida guiada, desde la preparación hasta los 10 puntos.
-- **Mesa libre:** tocá cualquier pieza para ver qué es y para qué sirve.
+- **Catán (mesa "Isla Seis"):** una partida guiada, desde la preparación hasta los 10 puntos, y una mesa libre para tocar cualquier pieza y ver para qué sirve.
+- **Truco argentino:** el orden de las cartas, el truco, el envido, mentir, la flor y las señas, jugando mano a mano.
 
 ## Aviso
 

@@ -46,8 +46,46 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 .spot.on::before { background: var(--paper); border-color: var(--sun); }
 .spot.nope { animation: shake .4s; }
 .spot.nope::before { background: #ee6a4d; }
+/* En Truco los oros son amarillos: los puntos van en verde para no confundirse */
+.truco .spot::before { background: var(--pine-2); }
+.truco .spot::after { border-color: var(--paper); }
+.truco .spot.on::before { background: var(--sun); border-color: var(--paper); }
+.truco .spot.nope::before { background: #ee6a4d; }
 @keyframes call { from { scale: 1; opacity: 1; } to { scale: 1.9; opacity: 0; } }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+/* Lo que canta cada uno: vos en amarillo, el rival en papel */
+.voice { transform: translate(-50%, -50%); padding: .5rem 1.1rem; border-radius: 14px; background: var(--paper); color: var(--ink); font-size: 1.5rem; font-weight: 800; line-height: 1.15; letter-spacing: -.015em; white-space: nowrap; box-shadow: 0 4px 12px rgb(10 25 20 / .45); animation: speak .35s cubic-bezier(.16,1,.3,1); }
+.voice.vos { background: var(--sun); }
+.voice::after { content: ""; position: absolute; left: 50%; width: 16px; height: 16px; margin-left: -8px; background: inherit; rotate: 45deg; }
+.voice.rival::after { top: -6px; }
+.voice.vos::after { bottom: -6px; }
+@keyframes speak { from { scale: .7; opacity: 0; } }
+
+/* Portada */
+#games { display: none; }
+.cover :is(#scene, #loading, #tags) { display: none; }
+.cover #games { position: fixed; inset: 0; display: grid; grid-template: auto 1fr / 1fr 1fr; gap: 6px; }
+#games h1 { grid-column: 1 / -1; padding: max(1.4rem, env(safe-area-inset-top)) 1.8rem 1.2rem; font-size: clamp(1.6rem, 3.4vw, 2.9rem); letter-spacing: -.03em; text-wrap: balance; }
+#games a { display: flex; flex-direction: column; min-height: 0; overflow: hidden; color: var(--paper); text-decoration: none; background: var(--pine-2); }
+#games img { flex: 1; min-height: 0; width: 100%; object-fit: cover; transition: scale .7s cubic-bezier(.16,1,.3,1); }
+#games a:hover img { scale: 1.04; }
+#games a:focus-visible { outline: 4px solid var(--sun); outline-offset: -4px; }
+#games a:last-child img { object-position: 50% 92%; }
+#games span { position: relative; padding: 1.1rem 1.8rem max(1.3rem, env(safe-area-inset-bottom)); background: var(--pine); font-size: 1.1rem; color: #dbe7e1; text-wrap: pretty; transition: background .2s; }
+#games a:hover span { background: var(--pine-2); }
+#games strong { display: block; font-size: clamp(1.9rem, 4.4vw, 3.6rem); font-weight: 800; line-height: 1; letter-spacing: -.035em; color: var(--sun); margin-bottom: .35rem; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .cover #games { grid-template: auto 1fr 1fr / 1fr; }
+  #games h1 { padding-inline: 1.15rem; }
+  #games span { padding: .7rem 1.15rem .8rem; font-size: 1rem; }
+  #games a:last-child span { padding-bottom: max(.8rem, env(safe-area-inset-bottom)); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #games h1 { padding-block: .6rem .5rem; font-size: 1.3rem; }
+  #games span { padding: .5rem 1rem .6rem; font-size: .9rem; }
+  #games strong { font-size: 1.6rem; margin-bottom: .1rem; }
+}
 
 /* Panel del tutorial */
 #lesson { position: fixed; left: 1.5rem; top: 50%; transform: translateY(-50%); width: min(25rem, 38vw); max-height: calc(100dvh - 2rem); overflow-y: auto; background: var(--pine); border-radius: 16px; padding: .9rem 1.4rem 1.4rem; scrollbar-color: var(--pine-2) transparent; }
@@ -95,6 +133,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 @media (max-width: 760px) {
   .tag { font-size: .8rem; padding: .22rem .5rem; border-radius: 6px; }
   .tag.big { font-size: 1.1rem; }
+  .voice { font-size: 1.15rem; padding: .4rem .85rem; }
   header { left: .75rem; right: .75rem; top: max(.75rem, env(safe-area-inset-top)); justify-content: space-between; }
   .views { top: calc(max(.75rem, env(safe-area-inset-top)) + 3.8rem); right: auto; left: .75rem; }
   .views button { padding: 0 .75rem; font-size: .92rem; }
@@ -122,5 +161,10 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
   .home #title { font-size: 2rem; }
   .foot, #choices:not(:empty) { margin-top: .5rem; }
   .main, .option { min-height: 44px; }
+}
+/* En pantallas chicas las respuestas cortas van en fila: queda más mesa a la vista */
+@media (max-width: 760px), (max-height: 480px) {
+  #lesson:not(.home) #choices { display: flex; flex-wrap: wrap; }
+  #lesson:not(.home) #choices > * { flex: 1 1 auto; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

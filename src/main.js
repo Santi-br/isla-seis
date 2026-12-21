@@ -1,28 +1,31 @@
 import '@fontsource-variable/bricolage-grotesque';
 import './style.css';
+import './mesa.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { buildBoard } from './logic.js';
-import { createSet } from './pieces.js';
-import { createStage } from './stage.js';
-import { buildTutorial } from './tutorial.js';
-import { createGuide } from './guide.js';
-import { createExplorer } from './explore.js';
-import { FONT, canvasTex, tableTex } from './textures.js';
+import { openCatan } from './catan.js';
+import { openTruco } from './truco/index.js';
+import { look } from './look.js';
+import { FONT } from './textures.js';
 
 const $ = s => document.querySelector(s);
 const small = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
-start().catch(err => {
+// Cada juego se abre con ?juego=nombre; sin eso, se ve la portada.
+const GAMES = { catan: openCatan, truco: openTruco };
+const open = GAMES[new URLSearchParams(location.search).get('juego')];
+if (open) start().catch(err => {
   console.error(err);
   $('#loading').textContent = 'No se pudo mostrar la mesa. Probá con otro navegador o activá la aceleración gráfica.';
 });
+else document.body.classList.add('cover');
 
 async function start() {
+  await look.ready();
   await Promise.all([650, 750, 800].map(w => document.fonts.load(`${w} 40px ${FONT}`, 'Aá8')));
   const renderer = new THREE.WebGLRenderer({ canvas: $('#scene'), antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
@@ -31,43 +34,26 @@ async function start() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
   const scene = new THREE.Scene();
-  // Fondo de estudio: más claro a la altura de la mesa.
-  scene.background = canvasTex(16, 512, (ctx, w, h) => {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#174a47'); g.addColorStop(0.42, '#3f8f86'); g.addColorStop(1, '#174a47');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  });
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.48;
 
-  // Una ventana a la izquierda; el ambiente rellena las sombras.
-  const key = new THREE.DirectionalLight('#fff0d8', 3.1);
-  key.position.set(-46, 62, -30);
-  key.castShadow = true;
-  key.shadow.mapSize.setScalar(small ? 1536 : 2048);
-  Object.assign(key.shadow.camera, { left: -66, right: 66, top: 58, bottom: -58, near: 10, far: 180 });
-  key.shadow.radius = 4; key.shadow.normalBias = 0.05; key.shadow.bias = -0.0003;
-  scene.add(key);
-
-  const wood = tableTex(small ? 1024 : 2048);
-  wood.wrapS = wood.wrapT = THREE.RepeatWrapping;
-  const table = new THREE.Mesh(new RoundedBoxGeometry(112, 4, 92, 4, 1.4), new THREE.MeshLambertMaterial({ map: wood }));
+  const table = new THREE.Mesh(new RoundedBoxGeometry(112, 4, 92, 4, 1.4), undefined);
   table.position.y = -2; table.receiveShadow = true;
   scene.add(table);
 
-  const board = buildBoard(2026);
-  const set = createSet(board, { small });
-  scene.add(set.root);
+  look.scene({ scene, renderer, table, small });
 
-  const camera = new THREE.PerspectiveCamera(32, 1, 1, 500);
+  const camera = new THREE.PerspectiveCamera(32, 1, 4, 500);
   const controls = new OrbitControls(camera, renderer.domElement);
-  Object.assign(controls, { enableDamping: !still, dampingFactor: 0.07, minDistance: 11, maxDistance: 230, maxPolarAngle: 1.45, zoomToCursor: true, rotateSpeed: 0.7 });
+  Object.assign(controls, { enableDamping: !still, minDistance: 11, maxDistance: 230, maxPolarAngle: small ? 1.2 : 1.45, zoomToCursor: true, rotateSpeed: small ? 0.45 : 0.7 });
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+  // La inercia se mide en tiempo y no en cuadros: el tablero sigue al dedo igual a 30, 60 o 120 cuadros por segundo.
+  const DRAG = small ? 0.24 : 0.12;
 
   // Nitidez adaptable: si el equipo no llega, baja mientras hay movimiento
   // y vuelve al máximo apenas la imagen queda quieta.
   const maxRatio = () => Math.min(devicePixelRatio, small ? 2 : 1.5);
-  let level = 0.8, ratio = 0, lastDraw = 0, slow = 0, fast = 0, sharp = false;
+  let level = small ? 0.75 : 0.8, ratio = 0, lastDraw = 0, slow = 0, fast = 0, sharp = false, held = false, pace = 24, trial = null, spent = 0;
   function setRatio(r) {
     if (Math.abs(r - ratio) < 0.01) return;
     ratio = r; renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight, false);
@@ -76,8 +62,17 @@ async function start() {
     const dt = now - lastDraw;
     lastDraw = now;
     if (dt > 250) return; // recién arranca el movimiento
-    if (dt > 24) { slow++; fast = 0; } else { fast++; slow = Math.max(0, slow - 0.5); }
-    if (slow >= 3 && level > 0.5) { level = Math.max(0.5, level * 0.75); slow = fast = 0; }
+    // Si bajar la nitidez no lo aceleró, el límite es del teléfono (ahorro de batería: 30 por segundo): se vuelve atrás.
+    if (trial) {
+      if (++trial.n > 4) trial.sum += dt;
+      if (trial.n < 16) return;
+      const now12 = trial.sum / 12;
+      if (now12 > trial.was * 0.85) { level = trial.level; pace = now12 * 1.5; }
+      trial = null; slow = fast = 0;
+      return;
+    }
+    if (dt > pace) { slow += 1; fast = 0; spent += dt; } else { fast++; slow = Math.max(0, slow - 0.5); if (!slow) spent = 0; }
+    if (slow >= 6 && level > 0.5) { trial = { n: 0, sum: 0, was: Math.min(spent / 6, 60), level }; level = Math.max(0.5, level * 0.75); slow = fast = spent = 0; }
     if (fast > 240 && level < 1) { level = Math.min(1, level * 1.12); fast = 0; }
   }
 
@@ -91,7 +86,6 @@ async function start() {
     tweens.add({ t0: performance.now() + (still ? 0 : delay), ms: still ? 1 : ms, fn, done, moves });
   });
   controls.addEventListener('change', () => wake());
-  const stage = createStage({ set, tween });
 
   // Cámara. "Libre" es la parte de la pantalla que no tapa el panel.
   const lesson = $('#lesson');
@@ -122,11 +116,31 @@ async function start() {
       if (k === 1) flight = null;
     }, 0, false);
   }
-  controls.addEventListener('start', () => (flight = null));
+  // Un toque no corta el viaje de la cámara; arrastrar o acercar, sí.
+  const canvas = renderer.domElement;
+  let press = null;
+  canvas.addEventListener('pointerdown', e => { press = [e.clientX, e.clientY]; held = true; });
+  canvas.addEventListener('pointermove', e => { if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 8) flight = null; });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { press = null; held = false; });
+  canvas.addEventListener('wheel', () => (flight = null), { passive: true });
   // Encuadre: centro, ancho y alto en cm de mesa, e inclinación.
-  function shoot({ x, z, w, h, phi = 0.5, th = 0 }, ms) {
+  let last = null, goal = null;
+  function shoot(shot, ms) {
+    last = shot;
+    const { x, z, w, h, phi = 0.5, th = 0 } = look.shot(shot);
     const t = v3(x, 0, z), d = fit(w * 1.06, (h * Math.cos(phi) + 3) * 1.1);
-    return fly(v3(0, 0, 0).setFromSphericalCoords(d, phi, th).add(t), t, ms);
+    goal = { pos: v3(0, 0, 0).setFromSphericalCoords(d, phi, th).add(t), t, d };
+    return fly(goal.pos, t, look.ms(ms));
+  }
+  // Botón para volver al encuadre del paso: aparece solo si la cámara se fue.
+  const center = $('#center');
+  let away = false;
+  center.addEventListener('click', () => shoot(last, 700));
+  function checkCenter() {
+    const now = !!goal && !flight && (camera.position.distanceTo(goal.pos) > goal.d * 0.07 || controls.target.distanceTo(goal.t) > goal.d * 0.05);
+    if (now === away) return;
+    away = now; center.classList.toggle('on', now); center.tabIndex = now ? 0 : -1;
+    if (now) center.style.top = `${(lesson.hidden ? $('.dock').getBoundingClientRect().top + 40 : freeArea().h) - 30}px`;
   }
 
   // Carteles y puntos para tocar: son HTML ubicado sobre la mesa, nítido y accesible.
@@ -136,31 +150,47 @@ async function start() {
     tagBox.replaceChildren();
     tags = list.map(t => {
       const el = document.createElement(t.onTap ? 'button' : 'span');
-      el.className = t.onTap ? 'spot' : t.no ? 'tag no' : t.big ? 'tag big' : 'tag';
+      el.className = t.onTap ? 'spot' : t.voice ? `voice ${t.voice}` : t.no ? 'tag no' : t.big ? 'tag big' : 'tag';
+      if (t.mark) { el.classList.add('mark'); el.textContent = t.mark; }
       if (t.onTap) { el.setAttribute('aria-label', t.name); el.addEventListener('click', () => t.onTap(el)); } else el.textContent = t.text;
       tagBox.append(el);
-      return { el, pos: v3(t.pos.x, t.pos.y, t.pos.z) };
+      return { el, pos: v3(t.pos.x, t.pos.y, t.pos.z), tap: !!t.onTap, label: !t.onTap && !t.voice && !t.no };
     });
+    for (const t of tags) if (t.label) { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; }
     placeTags(); wake();
   }
   function placeTags() {
+    const taken = [];
     for (const t of tags) {
       proj.copy(t.pos).project(camera);
-      t.el.style.translate = `${((proj.x + 1) / 2) * innerWidth}px ${((1 - proj.y) / 2) * innerHeight}px`;
+      let x = ((proj.x + 1) / 2) * innerWidth, y = ((1 - proj.y) / 2) * innerHeight;
+      if (t.label) {
+        // Los carteles no se salen de la pantalla ni se pisan: el que choca baja.
+        const half = t.w / 2 + 6;
+        if (x > 0 && x < innerWidth) x = Math.max(half, Math.min(innerWidth - half, x));
+        for (const o of taken) if (Math.abs(o.x - x) < (o.w + t.w) / 2 + 4 && Math.abs(o.y - y) < (o.h + t.h) / 2 + 3) y = o.y + (o.h + t.h) / 2 + 3;
+        taken.push({ x, y, w: t.w, h: t.h });
+      }
+      t.el.style.translate = `${x}px ${y}px`;
     }
   }
 
-  // Dos modos: tutorial y mesa libre.
-  const tutorial = buildTutorial(board);
-  const explorer = createExplorer({ set, stage, board, camera, controls, tween, shoot, canvas: renderer.domElement, flying: () => flight });
-  function setFree(on) {
-    explorer.enable(on);
-    document.body.classList.toggle('free', on);
-    if (on) { setTags([]); stage.raise(); stage.apply(tutorial.showcase()); explorer.view('mesa'); }
+  // Tocar la carta entera vale igual que tocar su punto, que está en el borde de abajo.
+  function tapCards({ w, h }) {
+    const canvas = renderer.domElement, ray = new THREE.Raycaster(), floor = new THREE.Plane(v3(0, 1, 0), -0.6), hit = v3(0, 0, 0);
+    let down = null;
+    canvas.addEventListener('pointerdown', e => (down = [e.clientX, e.clientY]));
+    canvas.addEventListener('pointerup', e => {
+      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return;
+      ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);
+      if (!ray.ray.intersectPlane(floor, hit)) return;
+      tags.find(t => t.tap && Math.abs(hit.x - t.pos.x) < w / 2 && hit.z < t.pos.z + 1 && hit.z > t.pos.z - h)?.el.click();
+    });
   }
-  const guide = createGuide({ tutorial, stage, shoot, setTags, setFree });
-  $('#learn').addEventListener('click', () => guide.home());
-  addEventListener('keydown', e => (explorer.on() ? explorer.key(e) : guide.key(e)));
+  const { guide, explorer, ahead = [], ...parts } = open({ tapCards, scene, small, tween, shoot, setTags, camera, controls, canvas: renderer.domElement, flying: () => flight });
+  addEventListener('keydown', e => (explorer?.on() ? explorer.key(e) : guide.key(e)));
+
+  look.pieces(scene.children.at(-1), { parts, renderer, scene, small, game: open === openCatan ? 'catan' : 'truco' });
 
   function resize() {
     camera.aspect = innerWidth / innerHeight; applyOffset();
@@ -168,11 +198,11 @@ async function start() {
   }
   let size = [innerWidth, innerHeight];
   addEventListener('resize', () => {
-    resize();
+    resize(); away = false; center.classList.remove('on');
     // La barra del navegador en el celular cambia apenas el alto: eso no reencuadra.
     if (innerWidth === size[0] && Math.abs(innerHeight - size[1]) < 90) return;
     size = [innerWidth, innerHeight];
-    explorer.on() ? explorer.reframe() : guide.reframe();
+    explorer?.on() ? explorer.reframe() : guide.reframe();
   });
   resize();
   controls.target.set(0, 0, 4);
@@ -180,15 +210,20 @@ async function start() {
   controls.update();
 
   renderer.shadowMap.needsUpdate = true;
+  let before = 0, odd = false;
   renderer.setAnimationLoop(now => {
-    explorer.tick();
+    controls.dampingFactor = 1 - Math.pow(1 - DRAG, Math.min(now - before, 50) / 16.7); before = now;
+    explorer?.tick();
+    let moved = false, ended = false;
     for (const tw of [...tweens]) {
       if (now < tw.t0) continue;
       const k = Math.min(1, (now - tw.t0) / tw.ms);
       tw.fn(k);
-      if (tw.moves) renderer.shadowMap.needsUpdate = true;
+      if (tw.moves) { moved = true; ended ||= k === 1; }
       if (k === 1) { tweens.delete(tw); tw.done(); }
     }
+    // En el celular la sombra se rehace cuadro por medio mientras una pieza viaja; al apoyarse, siempre.
+    if (moved && (ended || !small || (odd = !odd))) renderer.shadowMap.needsUpdate = true;
     if (tweens.size) wake();
     controls.update();
     // Nunca salir de la mesa.
@@ -197,15 +232,50 @@ async function start() {
     if (frames > 0) {
       frames--; sharp = false;
       adapt(now); setRatio(maxRatio() * level);
-    } else if (!sharp && now - lastDraw > 160) {
+    } else if (!sharp && !held && now - lastDraw > (small ? 450 : 160)) {
       sharp = true;
       if (level === 1) return;
       setRatio(maxRatio());
     } else return;
     renderer.render(scene, camera);
-    placeTags();
+    placeTags(); checkCenter();
   });
-  if (import.meta.env.DEV) window.__mesa = { renderer, scene, camera, set, THREE, guide, tutorial, quality: () => ({ level, ratio }) };
-  document.body.classList.add('ready');
+  // Si el teléfono descarta la memoria gráfica (pasa al cambiar de app), se vuelve a armar la mesa en el mismo paso.
+  const BACK = 'volver-al-paso';
+  canvas.addEventListener('webglcontextlost', () => { try { sessionStorage.setItem(BACK, guide.at()); } catch { /* sin guardado */ } });
+  canvas.addEventListener('webglcontextrestored', () => location.reload());
+  if (import.meta.env.DEV) window.__mesa = { renderer, scene, camera, THREE, guide, ...parts, controls, quality: () => ({ level, ratio }) };
+  // Todo se sube a la placa mientras se ve la foto de carga, así nada se traba al aparecer por primera vez.
+  function warm() {
+    const hidden = [], culled = [];
+    scene.traverse(o => {
+      if (o.isLight) return;
+      if (!o.visible) { hidden.push(o); o.visible = true; }
+      if (!o.material) return;
+      if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; }
+      for (const m of [o.material].flat()) for (const key in m) if (m[key]?.isTexture) renderer.initTexture(m[key]);
+    });
+    renderer.render(scene, camera);
+    for (const o of hidden) o.visible = false;
+    for (const o of culled) o.frustumCulled = true;
+    renderer.shadowMap.needsUpdate = true;
+  }
+  look.enter({ camera, controls });
   guide.home();
+  for (const tw of [...tweens]) if (tw.moves) { tweens.delete(tw); tw.fn(1); tw.done(); } // la mesa ya aparece armada
+  look.zoom({ camera, tween, applyOffset });
+  warm();
+  renderer.render(scene, camera);
+  document.body.classList.add('ready');
+  let step = -1;
+  try { step = +(sessionStorage.getItem(BACK) ?? -1); sessionStorage.removeItem(BACK); } catch { /* sin guardado */ }
+  if (step >= 0) guide.go(step);
+  // Lo que va a aparecer después se prepara de a poco, solo cuando no hay nada moviéndose.
+  const prepare = setInterval(() => {
+    if (!ahead.length) return clearInterval(prepare);
+    if (frames > 0 || tweens.size || held) return;
+    const m = ahead.shift()();
+    scene.onBeforeRender();
+    for (const mat of [m.material].flat()) if (mat.map) renderer.initTexture(mat.map);
+  }, 90);
 }

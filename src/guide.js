@@ -1,16 +1,14 @@
 // Panel del tutorial: portada, pasos, tareas, preguntas e índice.
-import { CHAPTERS } from './tutorial.js';
-
-const RES = { madera: 'madera', arcilla: 'ladrillo', lana: 'oveja', trigo: 'trigo', mineral: 'roca', dev: 'desarrollo' };
+// Sirve para cualquier juego: cada uno trae sus textos en `game`.
 const $ = s => document.querySelector(s);
-const KEY = 'isla-seis-paso-3';
-const memo = {
-  get: () => { try { return +localStorage.getItem(KEY) || 0; } catch { return 0; } },
-  set: v => { try { localStorage.setItem(KEY, v); } catch { /* sin guardado */ } },
-};
 
-export function createGuide({ tutorial, stage, shoot, setTags, setFree }) {
-  const { steps, stateAt, points } = tutorial;
+// game: { chapters, key, name, intro, home, free: { label, go }, score(paso, estado), cardName(clave) }
+export function createGuide({ game, tutorial, stage, shoot, setTags, setFree }) {
+  const { steps, stateAt } = tutorial, CHAPTERS = game.chapters;
+  const memo = {
+    get: () => { try { return +localStorage.getItem(game.key) || 0; } catch { return 0; } },
+    set: v => { try { localStorage.setItem(game.key, v); } catch { /* sin guardado */ } },
+  };
   const box = $('#lesson'), title = $('#title'), say = $('#say'), choices = $('#choices'), next = $('#next'), back = $('#back');
   const chapter = $('#chapter'), score = $('#score'), index = $('#index'), phase = $('#phase'), track = $('.track');
   const done = new Set();
@@ -26,51 +24,82 @@ export function createGuide({ tutorial, stage, shoot, setTags, setFree }) {
   }
   function showIndex(on) { box.classList.toggle('indexing', on); chapter.setAttribute('aria-expanded', on); }
   function showScore(state) {
-    score.hidden = !steps[cur].points;
-    const n = points(state);
-    score.textContent = n === 1 ? '1 punto' : `${n} puntos`;
+    const text = game.score(steps[cur], state);
+    score.hidden = !text; score.textContent = text;
   }
 
   function home() {
     setFree(false);
     run++; cur = -1; mode = 'home';
     box.hidden = false; box.className = 'home'; showIndex(false);
-    title.textContent = 'Isla Seis';
-    message('Aprendé a jugar a Catán en unos minutos, con una partida guiada en esta mesa. Proyecto no oficial, con arte propio.');
+    title.textContent = game.name;
+    message(game.intro);
     choices.replaceChildren();
     const saved = Math.min(memo.get(), steps.length - 1), resume = saved > 0 && saved < steps.length - 1;
     if (resume) button(`Seguir desde “${CHAPTERS[steps[saved].ch]}”`, () => go(saved), true);
     button(resume ? 'Empezar de nuevo' : 'Empezar', restart, !resume);
-    button('Explorar la mesa', leave);
+    button(game.free.label, leave);
+    button('Elegir otro juego', () => { const u = new URL(location.href); u.searchParams.delete('juego'); location.href = u; });
     setTags([]); stage.raise(); stage.apply(tutorial.showcase());
-    frame({ x: 0, z: 1, w: 52, h: 50, phi: 0.72, th: -0.22 }, 1500);
+    frame(game.home, 1500);
   }
   function restart() { done.clear(); go(0); }
-  function leave() { run++; box.hidden = true; mode = 'free'; setFree(true); }
+  function leave() {
+    if (game.free.go !== undefined) return go(game.free.go);
+    run++; box.hidden = true; mode = 'free'; setFree(true);
+  }
 
   // Muestra turnos de a uno: tira o pone piezas, deja el cartel y pasa al siguiente. Devuelve false si se interrumpe.
   async function playTurns(turns, state, mine) {
-    const tags = [];
+    let tags = [];
     for (const t of turns) {
       if (t.roll) await stage.roll(t.roll, 'center', { ms: 800, src: t.src });
       if (mine !== run) return false;
-      t.do(state); stage.apply(state); tags.push(t.tag); setTags(tags);
-      await new Promise(r => setTimeout(r, t.roll ? 350 : 1100));
+      t.do?.(state); stage.apply(state);
+      if (t.alone) tags = [];
+      if (t.tag) tags.push(t.tag);
+      setTags(tags); showScore(state);
+      await new Promise(r => setTimeout(r, t.roll ? 350 : t.ms || 1100));
       if (mine !== run) return false;
     }
     return true;
   }
 
   const shake = el => { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); };
+  // Los carteles que quedan a la vista cuando terminan los turnos.
+  const lastTags = turns => turns.reduce((l, t) => [...(t.alone ? [] : l), ...(t.tag ? [t.tag] : [])], []);
   const askSpots = spots => setTags(spots.map(s => ({ ...s, onTap: el => { if (s.good) return finish(); shake(el); message(s.no, 'hint'); } })));
+  // Ordenar: cada toque pone el número siguiente y tocar de nuevo lo saca. Se revisa cuando están todas.
+  function askSequence(list) {
+    let picked = [];
+    const draw = () => setTags(list.map(c => {
+      const at = picked.indexOf(c);
+      return { ...c, mark: at < 0 ? '' : `${at + 1}`, name: at < 0 ? c.name : `${c.name}, puesta en el lugar ${at + 1}. Tocá para sacarla`, onTap: () => {
+        if (at >= 0) { picked = picked.filter(o => o !== c); message('La sacaste. Elegí de nuevo.'); return draw(); }
+        picked.push(c);
+        if (picked.length < list.length) { message(`Van ${picked.length} de ${list.length}. Si te equivocaste, tocá la carta otra vez para sacarla.`); return draw(); }
+        const wrong = list.findIndex((o, i) => picked[i] !== o);
+        if (wrong < 0) return finish();
+        picked = picked.slice(0, wrong);
+        message(`${wrong === 0 ? 'La primera no es esa' : wrong === 1 ? 'La primera está bien, la segunda no' : 'Las dos primeras están bien, la tercera no'}: hay una más fuerte. Seguí desde ahí.`, 'hint');
+        draw();
+      } };
+    }).sort((p, q) => p.pos.z - q.pos.z || p.pos.x - q.pos.x));
+    draw();
+  }
 
-  // Tocar varios lugares: cada uno manda su carta a la mano.
+  // Tocar varios lugares: cada uno manda su carta a la mano; tocar de nuevo la devuelve.
   function askCollect(task, state) {
-    const left = [...task.collect];
-    const draw = () => setTags(left.map(c => ({ ...c, onTap: () => {
-      left.splice(left.indexOf(c), 1);
+    const picked = new Set(), goal = task.collect.filter(c => !c.no).length;
+    const draw = () => setTags(task.collect.map(c => ({ ...c, mark: picked.has(c) ? '✓' : '', onTap: el => {
+      if (c.no) { shake(el); return message(c.no, 'hint'); }
+      if (picked.delete(c)) {
+        if (c.res) { state.hand.splice(state.hand.lastIndexOf(c.res), 1); stage.apply(state); }
+        message('La sacaste. Tocá de nuevo para elegirla.'); return draw();
+      }
+      picked.add(c);
       if (c.res) { state.hand.push(c.res); stage.apply(state, { from: { [c.res]: c.pos } }); }
-      if (!left.length) return finish();
+      if (picked.size === goal) return finish();
       message(c.say, 'good'); draw();
     } })));
     draw();
@@ -78,7 +107,12 @@ export function createGuide({ tutorial, stage, shoot, setTags, setFree }) {
   // Tocar cartas de la mano: para pagar (need) o para descartar (count).
   function askCards(task, state) {
     const need = task.need && [...task.need], picked = [];
-    const draw = () => setTags(stage.handSpots().map(c => ({ pos: c.pos, name: `Carta de ${RES[c.res]}`, onTap: el => {
+    const undo = () => {
+      const res = picked.pop();
+      need?.push(res); state.hand.push(res); stage.apply(state);
+      message(picked.length ? task.more(need ? need.length : task.count - picked.length) : steps[cur].text); draw();
+    };
+    const draw = () => { choices.replaceChildren(); if (picked.length) button('Devolver la última', undo); setTags(stage.handSpots().map(c => ({ pos: c.pos, name: `Carta de ${game.cardName(c.res)}`, onTap: el => {
       if (need && !need.includes(c.res)) { shake(el); return message(task.no, 'hint'); }
       need?.splice(need.indexOf(c.res), 1);
       state.hand.splice(state.hand.indexOf(c.res), 1); picked.push(c.res);
@@ -86,8 +120,8 @@ export function createGuide({ tutorial, stage, shoot, setTags, setFree }) {
       if (left) { stage.apply(state); message(task.more(left), 'good'); return draw(); }
       task.picked = picked;
       if (!task.spots) return finish();
-      stage.apply(state); frame(task.shot); message(task.then, 'good'); askSpots(task.spots);
-    } })));
+      choices.replaceChildren(); stage.apply(state); frame(task.shot); message(task.then, 'good'); askSpots(task.spots);
+    } }))); };
     draw();
   }
 
@@ -113,7 +147,11 @@ export function createGuide({ tutorial, stage, shoot, setTags, setFree }) {
       message(why, right ? 'good' : 'hint');
       if (right) { done.add(i); next.classList.remove('quiet'); }
     }));
-    if (st.end) { button('Explorar la mesa', leave, true); button('Repetir el tutorial', restart); }
+    if (!ready) st.task?.options?.forEach(([text, right, why]) => button(text, b => {
+      if (right) return finish();
+      b.dataset.state = 'wrong'; message(why, 'hint');
+    }));
+    if (st.end) { button(game.free.label, leave, true); button('Repetir el tutorial', restart); }
 
     const state = stateAt(i, ready);
     showScore(state); setTags([]);
@@ -122,22 +160,29 @@ export function createGuide({ tutorial, stage, shoot, setTags, setFree }) {
     [...phase.children].forEach((li, k) => { const on = st.phase === k || st.phase === 'all'; li.classList.toggle('on', on); st.phase === k ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current'); });
     if (st.roll && onward) { await stage.roll(st.roll, 'center'); if (mine !== run) return; }
     if (st.turns && onward) {
-      stage.raise(); stage.apply(stateAt(i - 1, true));
-      await playTurns(st.turns, stateAt(i - 1, true), mine);
-      return;
+      const before = () => (tutorial.beforeTurns ? tutorial.beforeTurns(i) : stateAt(i - 1, true));
+      stage.raise(); stage.apply(before());
+      if (game.wait) await new Promise(r => setTimeout(r, game.wait));
+      if (mine !== run || !await playTurns(st.turns, before(), mine)) return;
+      if (!st.task) return;
     }
     stage.raise(st.raise || (ready && st.task?.raise) || []);
     stage.apply(state, { from: st.from });
     if (st.cheer) setTimeout(() => mine === run && stage.cheer(), 1100);
-    if (st.task?.collect && !ready) askCollect(st.task, state);
+    if (st.task?.sequence && !ready) askSequence(st.task.sequence);
+    else if (st.task?.collect && !ready) askCollect(st.task, state);
     else if ((st.task?.need || st.task?.count) && !ready) askCards(st.task, state);
     else if (st.task?.spots && !ready) askSpots(st.task.spots);
     else if (st.look) setTags(st.look.map(l => ({ ...l, onTap: el => {
+      const again = el.classList.contains('on');
       document.querySelectorAll('.spot.on').forEach(o => o.classList.remove('on'));
+      if (again) return message(st.text);
       el.classList.add('on'); message(l.say);
     } })));
+    else if (ready && st.task?.tags) setTags(st.task.tags);
+    else if (ready && st.task?.turns) setTags(lastTags(st.task.turns));
     else if (st.tags) setTags(st.tags);
-    else if (st.turns || (ready && st.task?.turns)) setTags((st.turns || st.task.turns).map(t => t.tag));
+    else if (st.turns) setTags(lastTags(st.turns));
   }
 
   async function finish() {
@@ -149,6 +194,7 @@ export function createGuide({ tutorial, stage, shoot, setTags, setFree }) {
     const state = stateAt(i, true);
     stage.raise(task.raise || []);
     stage.apply(state, { from: task.from });
+    if (task.tags) setTags(task.tags);
     message(task.ok, 'good'); showScore(state);
     next.textContent = 'Seguir'; next.classList.remove('quiet');
     next.focus({ preventScroll: true });
@@ -173,7 +219,7 @@ export function createGuide({ tutorial, stage, shoot, setTags, setFree }) {
   track.setAttribute('aria-valuemax', steps.length);
 
   return {
-    home, go, forward,
+    home, go, forward, at: () => (mode === 'step' ? cur : -1),
     reframe: () => lastShot && shoot(lastShot, 1),
     key(e) {
       if (mode !== 'step' || e.altKey || e.ctrlKey || e.metaKey) return;

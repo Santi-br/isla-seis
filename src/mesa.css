@@ -1,0 +1,180 @@
+/* La mesa realista: el texto va escrito sobre la sombra de la mesa, sin panel. Se carga después de style.css. */
+.mesa { background: #123a38; color: #f4e8d3; }
+.mesa ::selection { background: #f4e8d3; color: #14100c; }
+.mesa .spot::before { inset: 13px; background: #fff3da; border: 0; box-shadow: 0 2px 9px rgb(0 0 0 / .7); }
+.mesa .spot::after { inset: 13px; border: 2px solid #fff3da; }
+.mesa .spot.on::before { background: #e2492b; }
+.mesa :is(.tag, .tag.big) { border-radius: 2px; background: rgb(12 8 6 / .84); color: #f8ecd6; box-shadow: none; }
+.mesa .voice { background: none !important; box-shadow: none; padding: 0; color: #fff6e4; text-shadow: 0 2px 5px #000, 0 0 26px #000, 0 0 9px rgb(0 0 0 / .85); }
+.mesa .voice::after { display: none; }
+.mesa :is(#chapter, #exit, #back, #index button) { color: inherit; background: none; }
+.mesa #phase li { background: none; border-radius: 0; color: inherit; opacity: .5; flex: none; padding: 0 1rem 0 0; }
+.mesa #phase li.on { background: none; color: inherit; opacity: 1; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .35em; }
+.mesa #say[data-tone] { color: inherit; }
+.mesa .option[data-state="wrong"] { text-decoration: line-through; opacity: .55; }
+.mesa #games img { object-position: 50% 50% !important; }
+
+/* Panel del tutorial */
+.mesa #lesson { inset: auto 0 0 0; transform: none; width: 100%; max-height: 62dvh; overflow: visible; border-radius: 0; color: #fbf5e6; padding: 5.5rem 3vw max(1.6rem, env(safe-area-inset-bottom)); background: linear-gradient(rgb(18 58 56 / 0), rgb(18 58 56 / .82) 5rem, #123a38 82%); display: grid; grid-template-columns: minmax(0, 38rem) minmax(0, 23rem); justify-content: space-between; align-items: end; gap: 0 3rem; pointer-events: none; }
+.mesa #lesson > * { pointer-events: auto; }
+.mesa #lesson[hidden] { display: none; }
+/* La franja de arriba no tapa los puntos de la mesa: solo se tocan sus botones. */
+.mesa #lesson .top { pointer-events: none; }
+.mesa #lesson .top button { pointer-events: auto; }
+.mesa .body { grid-column: 1; grid-row: 2 / span 2; }
+.mesa #title { font-size: clamp(1.9rem, 3vw, 2.7rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.02; }
+.mesa #say { font-size: 1.22rem; line-height: 1.4; color: #e4ede6; margin-top: .6rem; }
+.mesa #choices { grid-column: 2; grid-row: 2; gap: 0; margin: 0 !important; }
+.mesa .option { min-height: 50px; padding: 0; background: none; color: #fbf5e6; font-size: 1.3rem; font-weight: 600; border-bottom: 1px solid rgb(251 245 230 / .3); text-align: left !important; }
+.mesa .option:is(:hover, [data-state="right"]) { background: none; color: #ffc94a; border-color: #ffc94a; }
+.mesa .foot { grid-column: 2; grid-row: 3; margin-top: .5rem; justify-content: space-between; gap: 1.5rem; }
+.mesa #back { padding: 0; color: #bfd6cf; }
+.mesa :is(#next, #choices .main) { flex: none; background: none; color: #fbf5e6; padding: 0; font-size: 1.3rem; font-weight: 700; text-align: left; }
+.mesa :is(#next, #choices .main)::after { content: ""; display: inline-block; width: 1.7rem; height: .7rem; margin-left: .6rem; background: currentColor; clip-path: polygon(0 40%, 72% 40%, 72% 0, 100% 50%, 72% 100%, 72% 60%, 0 60%); transition: translate .25s cubic-bezier(.16,1,.3,1); }
+.mesa #next.quiet { color: #bfd6cf; font-size: 1.05rem; font-weight: 600; }
+.mesa #next.quiet::after { display: none; }
+.mesa :is(#next, #choices .main):hover { background: none; color: #ffc94a; }
+.mesa :is(#next, #choices .main):hover::after { translate: 5px; }
+.mesa .top { position: fixed; top: max(.7rem, env(safe-area-inset-top)); left: 3vw; right: 3vw; margin: 0; text-shadow: 0 1px 4px #000; }
+.mesa #chapter { padding: 0; }
+.mesa #score { color: #fbf5e6; }
+.mesa .track { position: fixed; inset: auto 0 0 0; height: 4px; margin: 0; border-radius: 0; background: rgb(251 245 230 / .16); }
+.mesa #bar { background: #ffc94a; }
+.mesa #phase { grid-column: 1; grid-row: 1; margin: 0 0 .6rem; }
+.mesa #lesson.home #title { font-size: clamp(4rem, 9vw, 8rem); line-height: .84; letter-spacing: -.055em; }
+.mesa .voice { font-size: 2.3rem; font-weight: 700; letter-spacing: -.03em; }
+.mesa #lesson.indexing #index { grid-column: 1 / -1; }
+.mesa.cover #games { gap: 0; grid-template: 1fr / 1fr 1fr; background: #123a38; }
+.mesa #games h1 { position: absolute; z-index: 2; top: 0; left: 0; font-size: 1.35rem; font-weight: 600; letter-spacing: -.01em; padding: 1.5rem 3vw !important; text-shadow: 0 1px 6px #000; }
+.mesa #games a { position: relative; background: none; display: block; }
+.mesa #games img { position: absolute; inset: 0; height: 100%; }
+.mesa #games span { position: absolute; inset: auto 0 0; background: linear-gradient(rgb(18 58 56 / 0), rgb(18 58 56 / .9)) !important; padding: 7rem 3vw 2rem; color: #e4ede6; }
+.mesa #games strong { font-size: clamp(3.6rem, 9vw, 8.5rem); font-weight: 700; letter-spacing: -.06em; line-height: .84; color: #fbf5e6; margin-bottom: .8rem; }
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .mesa #lesson { display: block; padding: 3.6rem 1.2rem max(1.2rem, env(safe-area-inset-bottom)); background: linear-gradient(rgb(18 58 56 / 0), rgb(18 58 56 / .9) 3.4rem, #123a38 60%); }
+  .mesa #title { font-size: 1.75rem; }
+  .mesa #say { font-size: 1.08rem; margin-top: .45rem; }
+  .mesa #lesson:not(.home) #choices { display: grid; margin-top: .5rem !important; }
+  .mesa .option { min-height: 46px; font-size: 1.15rem; }
+  .mesa .top { left: 1.2rem; right: .6rem; }
+  .mesa.cover #games { grid-template: 1fr 1fr / 1fr; }
+  .mesa #games span { padding: 4rem 1.2rem 1rem; }
+  .mesa #games h1 { padding: 1rem 1.2rem !important; }
+}
+/* Carga: la foto de portada llena la pantalla hasta que la mesa está lista */
+@view-transition { navigation: auto; }
+.mesa #loading { padding: 0; }
+.mesa #loading::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(rgb(18 58 56 / 0), rgb(18 58 56 / .92)); }
+.mesa #loading img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; view-transition-name: foto; }
+.mesa #loading strong { position: absolute; z-index: 1; left: 3vw; bottom: 3vw; font-size: clamp(4rem, 9vw, 8rem); font-weight: 700; line-height: .84; letter-spacing: -.055em; color: #fbf5e6; }
+.mesa.ready #loading { display: grid; z-index: 1; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .7s .1s, visibility 0s .8s; }
+.mesa.ready #scene { transition: none; }
+.mesa button { transition: color .18s, background .18s, border-color .18s; }
+.mesa button:focus-visible { outline: 2px solid #ffc94a; outline-offset: 4px; border-radius: 2px; }
+.mesa .spot::after { border-color: #ffc94a; }
+.mesa .spot.on::before { background: #ffc94a; }
+.mesa .spot.nope::before { background: #e2492b; }
+.mesa .tag { background: rgb(18 58 56 / .88); font-weight: 600; padding: .32rem .6rem; }
+.mesa .tag.big { font-weight: 700; color: #ffc94a; }
+.mesa .tag.no { background: #b8351d; border-color: #fbf5e6; border-radius: 50%; }
+
+/* Portada: la foto que mirás gana lugar */
+@media (min-width: 761px) and (hover: hover) {
+  .mesa.cover #games { transition: grid-template-columns .8s cubic-bezier(.16,1,.3,1); }
+  .mesa.cover #games:has(a:first-of-type:is(:hover, :focus-visible)) { grid-template-columns: 1.35fr 1fr; }
+  .mesa.cover #games:has(a:last-of-type:is(:hover, :focus-visible)) { grid-template-columns: 1fr 1.35fr; }
+  .mesa #games span { width: 40vw; right: auto; background: none !important; }
+  .mesa #games a::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(rgb(18 58 56 / 0), rgb(18 58 56 / .92)); }
+  .mesa #games span { z-index: 1; }
+  .mesa #games a img { transition: filter .6s; }
+  .mesa #games:has(a:hover) a:not(:hover) img { filter: brightness(.55); }
+  .mesa #games a:hover img { scale: 1; }
+}
+
+/* Capítulos: una lista grande, a pantalla completa */
+.mesa #lesson.indexing { inset: 0; max-height: none; height: 100dvh; align-items: center; background: rgb(18 58 56 / .93); padding: 5rem 3vw 2rem; pointer-events: auto; overflow-y: auto; }
+.mesa #lesson.indexing #index { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0 3rem; margin: 0; width: 100%; }
+.mesa #index button { padding: .5rem 0; min-height: 0; font-size: clamp(1.7rem, 3.6vw, 3.2rem); font-weight: 700; letter-spacing: -.04em; line-height: 1.1; border-bottom: 1px solid rgb(251 245 230 / .2); border-radius: 0; white-space: normal; }
+.mesa #index button:hover { color: #ffc94a; border-color: #ffc94a; background: none; }
+
+/* Mesa libre */
+.mesa header { left: 3vw; top: max(1.1rem, env(safe-area-inset-top)); background: none; padding: 0; gap: 1.6rem; text-shadow: 0 1px 5px #000; }
+.mesa header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.035em; }
+.mesa #learn { background: none; color: #ffc94a; padding: 0; text-shadow: inherit; }
+.mesa #learn:hover { background: none; color: #ffe08f; }
+.mesa .views { right: 3vw; top: max(1.1rem, env(safe-area-inset-top)); background: none; padding: 0; gap: 1.5rem; }
+.mesa .dock { inset: auto 0 0; gap: 0; justify-items: stretch; background: linear-gradient(rgb(18 58 56 / 0), rgb(18 58 56 / .88) 45%, #123a38); padding: 3.5rem 3vw max(.8rem, env(safe-area-inset-bottom)); }
+.mesa .pieces { background: none; padding: 0; gap: 1.6rem; border-radius: 0; }
+.mesa :is(.views, .pieces) button { background: none; color: #bfd6cf; padding: 0; border-radius: 0; font-weight: 600; box-shadow: inset 0 -2px 0 transparent; text-shadow: 0 1px 5px #000; }
+.mesa :is(.views, .pieces) button:hover { color: #fbf5e6; }
+.mesa :is(.views, .pieces) button[aria-pressed="true"] { color: #fbf5e6; box-shadow: inset 0 -2px 0 #ffc94a; }
+.mesa #panel { background: none; border-radius: 0; padding: 0 3rem 1rem 0; width: min(38rem, 100%); }
+.mesa #panel h2 { font-size: clamp(1.9rem, 3vw, 2.7rem); font-weight: 700; letter-spacing: -.03em; padding: 0; }
+.mesa #panel p { font-size: 1.15rem; line-height: 1.4; color: #e4ede6; }
+.mesa #close { top: 0; right: 0; background: none; }
+.mesa #roll { background: none; color: #ffc94a; padding: 0; font-size: 1.3rem; font-weight: 700; margin-top: .4rem; }
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .mesa #loading strong { left: 1.2rem; bottom: 1.6rem; }
+  .mesa #lesson.home #title { font-size: 4rem; }
+  .mesa #lesson.indexing { padding: 5rem 1.2rem 2rem; }
+  .mesa #lesson.indexing #index { grid-template-columns: 1fr; }
+  .mesa #index button { font-size: 1.75rem; }
+  .mesa header { left: 1.2rem; right: 1.2rem; }
+  .mesa .views { left: 1.2rem; right: auto; top: calc(max(1.1rem, env(safe-area-inset-top)) + 2.7rem); }
+  .mesa .views button { padding: 0; }
+  .mesa .dock { padding-inline: 1.2rem; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .mesa #lesson { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); padding: 2.6rem 3vw .8rem; gap: 0 2rem; }
+  .mesa #title { font-size: 1.35rem; }
+  .mesa #say { font-size: .95rem; line-height: 1.3; margin-top: .25rem; }
+  .mesa #lesson:not(.home) #choices { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+  .mesa .option { min-height: 44px; font-size: 1.05rem; }
+  .mesa :is(#next, #choices .main) { font-size: 1.1rem; }
+  .mesa .foot { margin-top: 0; }
+  .mesa #lesson.home #title { font-size: 3rem; }
+}
+.mesa.ready #tags::before { content: ""; position: absolute; inset: 0 0 auto; height: 7rem; background: linear-gradient(rgb(18 58 56 / .85), rgb(18 58 56 / 0)); pointer-events: none; }
+
+/* El panel es una sombra verde corta: deja ver más mesa */
+.mesa #lesson { background: linear-gradient(rgb(18 58 56 / 0), rgb(18 58 56 / .9) 5.5rem, #123a38 11rem); }
+.mesa.ready #tags::before { background: linear-gradient(rgb(18 58 56 / .8), rgb(18 58 56 / 0)); height: 6rem; }
+.mesa .top, .mesa header, .mesa :is(.views, .pieces) button { text-shadow: 0 1px 5px rgb(8 34 32 / .9); }
+.mesa .voice { text-shadow: 0 2px 5px #0b2a28, 0 0 22px #0b2a28; color: #ffdc7d; }
+.mesa #lesson.home #title { color: #ffc94a; }
+.mesa #loading strong { color: #ffc94a; }
+.mesa #games strong { color: #ffc94a; }
+.mesa #games span { color: #fbf5e6; }
+
+/* Letras */
+.mesa :is(#title, #games strong, #loading strong, #index button, header h1, #panel h2, .voice, #games h1) { font-family: Titulo, serif; font-synthesis: none; }
+.mesa { font-family: "Instrument Sans Variable", sans-serif; }
+.mesa :is(#title, #games strong, #loading strong, #index button, header h1, #panel h2, .voice, #games h1) { font-weight: 400; letter-spacing: -.015em !important; }
+@media (min-width: 761px) {
+  .mesa #games a::after { background: linear-gradient(rgb(18 58 56 / 0), rgb(18 58 56 / .94)); inset: 50% 0 0; }
+}
+.mesa #games a::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 6.5rem; background: linear-gradient(rgb(18 58 56 / .85), rgb(18 58 56 / 0)); }
+.mesa #games span { z-index: 1; padding-top: 6rem; background: linear-gradient(rgb(18 58 56 / 0), rgb(18 58 56 / .9) 6.5rem, #123a38 11rem) !important; }
+@media (min-width: 761px) {
+  .mesa #games span { background: none !important; }
+  .mesa #games a::after { inset: 44% 0 0; background: linear-gradient(rgb(18 58 56 / 0), rgb(18 58 56 / .88) 55%, #123a38 85%); }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .mesa #games a:last-child::before { display: none; }
+  .mesa #games strong { font-size: 3.4rem; margin-bottom: .5rem; }
+}
+
+/* Centrar la cámara: aparece solo si se fue del encuadre */
+#center { position: fixed; z-index: 3; right: 3vw; translate: 0 -50%; min-height: 48px; display: flex; align-items: center; gap: .5rem; padding: 0 1.1rem 0 .85rem; border-radius: 4px; background: #ffc94a; color: #123a38; font-size: 1.05rem; font-weight: 700; opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+#center.on { opacity: 1; visibility: visible; transition: opacity .2s; }
+#center:hover { background: #ffe08f; }
+body:not(.ready) #center, body:has(#lesson.indexing) #center { display: none; }
+@media (max-width: 760px) and (orientation: portrait) { #center { right: 1.2rem; } }
+
+/* Elegido: se ve el número o el tilde, y tocarlo de nuevo lo saca */
+.mesa .spot.mark { display: grid; place-items: center; color: #123a38; font-size: 1.2rem; font-weight: 700; }
+.mesa .spot.mark:not(:empty)::before { inset: 6px; background: #ffc94a; z-index: -1; }
+.mesa .spot.mark:not(:empty)::after { display: none; }
+.mesa .spot.mark { isolation: isolate; }

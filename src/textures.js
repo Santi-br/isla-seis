@@ -289,28 +289,6 @@ export const dieFace = (n, bg, fg) => canvasTex(128, 128, (ctx) => {
   P[n].forEach(([x, y]) => dot(ctx, x, y, 12, fg));
 });
 
-export const tableTex = size => canvasTex(size, size, (ctx, w) => {
-  const rng = makeRng(5), planks = 7, ph = w / planks;
-  for (let i = 0; i < planks; i++) {
-    const l = 23 + rng() * 6, hue = 21 + rng() * 5;
-    ctx.save(); ctx.beginPath(); ctx.rect(0, i * ph, w, ph); ctx.clip();
-    ctx.fillStyle = `hsl(${hue} 44% ${l}%)`; ctx.fillRect(0, i * ph, w, ph);
-    const knot = rng() * w, ky = (i + 0.2 + rng() * 0.6) * ph;
-    for (let g = 0; g < 95; g++) {
-      const y0 = i * ph + rng() * ph, p = rng() * 6, dark = rng() > 0.35;
-      ctx.strokeStyle = dark ? `hsl(${hue - 4} 50% ${l - 10}% / ${0.12 + rng() * 0.3})` : `hsl(${hue + 6} 52% ${l + 11}% / .22)`;
-      ctx.lineWidth = (0.6 + rng() * 2.6) * (w / 2048);
-      ctx.beginPath();
-      for (let x = 0; x <= w; x += 24) {
-        const d = (x - knot) / (w * 0.05), side = y0 < ky ? -1 : 1;
-        ctx.lineTo(x, y0 + Math.sin(x / (w * 0.13) + p * 0.25 + i) * ph * 0.03 + side * Math.exp(-d * d) * ph * 0.12 * Math.exp(-Math.abs(y0 - ky) / (ph * 0.3)));
-      }
-      ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(35,16,6,.6)'; ctx.fillRect(0, i * ph, w, w * 0.0016);
-    ctx.restore();
-  }
-});
 // Veta fina para que la madera pintada no parezca plástico.
 export const grainTex = () => {
   const t = canvasTex(256, 256, (ctx) => {
