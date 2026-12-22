@@ -3,6 +3,7 @@
 import '@fontsource-variable/instrument-sans';
 import './style.css';
 import './mesa.css';
+import { LASTS, drawing } from './carga.js';
 
 const $ = s => document.querySelector(s), body = document.body;
 const linkTo = name => name && $(`#games a[href="?juego=${CSS.escape(name)}"]`);
@@ -12,9 +13,11 @@ function enter(name, link) {
   open = true;
   const load = $('#loading'), img = document.createElement('img'), big = document.createElement('strong'), bar = document.createElement('i');
   img.src = link.querySelector('img').src; img.alt = ''; big.textContent = link.querySelector('strong').textContent; bar.id = 'avance';
-  load.setAttribute('aria-label', 'Armando la mesa'); load.replaceChildren(img, big, bar);
+  load.setAttribute('aria-label', 'Armando la mesa'); load.replaceChildren(img);
+  load.insertAdjacentHTML('beforeend', drawing(name)); load.querySelector('.carga').append(big, bar);
+  const seen = new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : LASTS));
   body.classList.remove('cover');
-  import('./motor.js').then(m => m.start(name, k => (bar.style.scale = `${k} 1`))).catch(err => {
+  import('./motor.js').then(m => m.start(name, k => (bar.style.scale = `${k} 1`), seen)).catch(err => {
     console.error(err);
     load.textContent = 'No se pudo mostrar la mesa. Revisá la conexión y recargá la página.';
   });

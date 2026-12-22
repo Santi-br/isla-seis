@@ -26,3 +26,5 @@ export function arrive(names, tell = () => {}) {
   let n = 0;
   return Promise.all(names.map(k => art(k).userData.ready.then(() => tell(++n / names.length))));
 }
+// Todos los dibujos cuyo nombre empieza así.
+export const every = start => Object.keys(URLS).map(u => u.slice(8, -5)).filter(n => n.startsWith(start));

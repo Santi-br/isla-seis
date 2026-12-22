@@ -8,7 +8,7 @@ const CW = 5.6, CH = CW * (640 / 416), ease = t => 1 - Math.pow(1 - t, 3);
 export const LANE = [-6.6, 0, 6.6];
 export const SCORE = { x: -29, z: [6.2, -6.2] };
 
-export function createTable({ tween, wake }) {
+export function createTable({ tween, wake, shades }) {
   const root = new THREE.Group(), cards = new Map(), backMat = printed('dorso');
   const edge = matte({ color: '#e4dcc6' });
   // Si el dibujo todavía está bajando, la carta aparece en blanco y se completa apenas llega.
@@ -47,16 +47,18 @@ export function createTable({ tween, wake }) {
   function move(m, to, { ms = 620, delay = 0, arc = 4, hide } = {}) {
     const u = m.userData, id = (u.moveId = (u.moveId || 0) + 1), a = { ...u.cur };
     const far = Math.hypot(to.x - a.x, to.z - a.z), flip = Math.abs(to.rz - a.rz) > 1;
-    if (KEYS.every(k => Math.abs(a[k] - to[k]) < 0.004)) { if (hide) m.visible = false; return; }
+    if (KEYS.every(k => Math.abs(a[k] - to[k]) < 0.004)) { if (hide) m.visible = false; shades.drop(m); return; }
     const up = flip ? Math.max(3.4, arc) : Math.min(arc, 0.3 + far * 0.2);
+    // En el aire lleva una mancha suave; la sombra de verdad se rehace al apoyarse (shade.js).
+    shades.lift(m);
     tween(ms, k => {
       if (u.moveId !== id) return;
       const e = ease(k), p = {};
       for (const q of KEYS) p[q] = a[q] + (to[q] - a[q]) * e;
       p.y += Math.sin(e * Math.PI) * up;
       put(m, p);
-      if (k === 1 && hide) m.visible = false;
-    }, delay);
+      if (k === 1) { if (hide) m.visible = false; shades.drop(m); }
+    }, delay, 'light');
   }
 
   // Mazo: un bloque con una carta encima.
@@ -119,7 +121,8 @@ export function createTable({ tween, wake }) {
     let i = 0;
     for (const m of cards.values()) if (m.userData.on) {
       const u = m.userData, id = u.moveId, y = u.cur.y;
-      tween(1500, k => { if (u.moveId === id) m.position.y = y + Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k) * 4; }, i++ * 90);
+      shades.lift(m);
+      tween(1500, k => { if (k === 1 && u.moveId === id) shades.drop(m); if (u.moveId === id) m.position.y = y + Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k) * 4; }, i++ * 90, 'light');
     }
   }
   return { root, stage: { mesh, apply, raise, cheer, roll: async () => {} } };

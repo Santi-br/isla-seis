@@ -7,11 +7,11 @@ import { CHAPTERS, buildTruco } from './tutorial.js';
 // Lo que se ve al entrar; el resto de las cartas baja mientras se juega.
 export const TRUCO_ART = ['dorso', '1b', '1e', '7o', '12c', '3o', '2b', '5c', '7e'].map(k => `truco-${k}`);
 
-export function openTruco({ scene, tapCards, tween, wake, shoot, setTags }) {
+export function openTruco({ scene, tapCards, tween, wake, shades, shoot, setTags }) {
   document.body.classList.add('truco');
   document.title = 'Truco en 3D · Isla Seis';
   document.querySelector('#scene').setAttribute('aria-label', 'Mesa en 3D con cartas españolas y fósforos para anotar.');
-  const { root, stage } = createTable({ tween, wake }), tutorial = buildTruco();
+  const { root, stage } = createTable({ tween, wake, shades }), tutorial = buildTruco();
   scene.add(root);
   tapCards({ w: 5.8, h: 8.8 });
   const game = {

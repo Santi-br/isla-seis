@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CATAN_ART, buildCatan, openCatan } from './catan.js';
 import { TRUCO_ART, openTruco } from './truco/index.js';
-import { arrive, art } from './art.js';
+import { arrive, art, every } from './art.js';
 import { look, portrait } from './look.js';
 import { createShades } from './shade.js';
 import { TOP } from './pieces.js';
@@ -31,6 +31,8 @@ export const preload = async () => {
   if (navigator.connection?.saveData) return;
   for (const [, pictures] of Object.values(GAMES)) await arrive(pictures);
   await ahead();
+  // Las demás cartas del truco se bajan al final: así ninguna aparece en blanco en medio de una jugada.
+  if (chosen !== 'catan') await arrive(every('truco-'));
 };
 const FONTS = ['Titulo', '"Instrument Sans Variable"'];
 const letters = () => Promise.all(FONTS.map(f => document.fonts.load(`400 40px ${f}`, 'Aá8')));
@@ -98,7 +100,8 @@ const base = () => (ground ??= (async () => {
   return { renderer, scene };
 })());
 
-export async function start(name, tell) {
+// seen: se cumple cuando la animación de carga ya se vio entera.
+export async function start(name, tell, seen) {
   const [open, pictures] = GAMES[name];
   chosen = name;
   if (name !== 'catan') forget();
@@ -124,6 +127,8 @@ export async function start(name, tell) {
   // de las cartas no salte entre borroso y nítido. Si igual no llega, baja de a poco mientras hay movimiento
   // y vuelve al máximo apenas la imagen queda quieta.
   const maxRatio = () => Math.min(devicePixelRatio, small ? 2 : 1.5);
+  // En la compu no se baja mucho: si no, las cartas saltan de borrosas a nítidas cada vez que algo se mueve.
+  const LEAST = small ? 0.5 : 0.85;
   let level = 1, ratio = 0, lastDraw = 0, slow = 0, fast = 0, sharp = false, held = false, pace = 24, trial = null, spent = 0;
   function setRatio(r) {
     if (Math.abs(r - ratio) < 0.01) return;
@@ -143,7 +148,7 @@ export async function start(name, tell) {
       return;
     }
     if (dt > pace) { slow += 1; fast = 0; spent += dt; } else { fast++; slow = Math.max(0, slow - 0.5); if (!slow) spent = 0; }
-    if (slow >= 10 && level > 0.5) { trial = { n: 0, sum: 0, was: Math.min(spent / 10, 60), level }; level = Math.max(0.5, level * 0.82); slow = fast = spent = 0; }
+    if (slow >= 10 && level > LEAST) { trial = { n: 0, sum: 0, was: Math.min(spent / 10, 60), level }; level = Math.max(LEAST, level * 0.82); slow = fast = spent = 0; }
     if (fast > 1500 && level < 1) { level = Math.min(1, level * 1.12); fast = 0; } // subir, muy de vez en cuando: si no, sube y baja
   }
 
@@ -371,7 +376,7 @@ export async function start(name, tell) {
     // El costo crece con la cantidad de píxeles, o sea con el cuadrado.
     const k = full <= room ? 1 : Math.sqrt(Math.max(0, 0.25 + (0.75 * (room - half)) / Math.max(0.1, full - half)));
     // En el celular, nunca menos de 1,4 puntos por punto de pantalla: con eso las cartas se leen bien.
-    level = Math.min(1, Math.max(small ? 1.4 / maxRatio() : 0.7, k)); if (level > 0.93) level = 1;
+    level = Math.min(1, Math.max(small ? 1.4 / maxRatio() : LEAST, k)); if (level > 0.93) level = 1;
     setRatio(maxRatio() * level);
   }
   look.enter({ camera, controls });
@@ -382,6 +387,7 @@ export async function start(name, tell) {
   await warm(); await measure(); mark(1);
   renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
   // La foto se va mientras la mesa está quieta en el mismo encuadre; recién después arranca la cámara.
+  await seen;
   await breathe();
   document.body.classList.add('ready');
   await new Promise(r => setTimeout(r, still ? 0 : 420));
