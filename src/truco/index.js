@@ -1,13 +1,17 @@
 // Truco: arma las cartas, los fósforos y el tutorial.
 import { createGuide } from '../guide.js';
+import { art } from '../art.js';
 import { createTable } from './table.js';
 import { CHAPTERS, buildTruco } from './tutorial.js';
 
-export function openTruco({ scene, tapCards, tween, shoot, setTags }) {
+// Lo que se ve al entrar; el resto de las cartas baja mientras se juega.
+export const TRUCO_ART = ['dorso', '1b', '1e', '7o', '12c', '3o', '2b', '5c', '7e'].map(k => `truco-${k}`);
+
+export function openTruco({ scene, tapCards, tween, wake, shoot, setTags }) {
   document.body.classList.add('truco');
-  document.title = 'Truco, para aprender a jugar en 3D';
+  document.title = 'Truco en 3D · Isla Seis';
   document.querySelector('#scene').setAttribute('aria-label', 'Mesa en 3D con cartas españolas y fósforos para anotar.');
-  const { root, stage } = createTable({ tween }), tutorial = buildTruco();
+  const { root, stage } = createTable({ tween, wake }), tutorial = buildTruco();
   scene.add(root);
   tapCards({ w: 5.8, h: 8.8 });
   const game = {
@@ -18,7 +22,7 @@ export function openTruco({ scene, tapCards, tween, shoot, setTags }) {
     score: (step, s) => (step.ch < 2 || step.ch > 6 ? '' : `Vos ${s.score[0]} · Rival ${s.score[1]}`),
   };
   return { guide: createGuide({ game, tutorial, stage, shoot, setTags, setFree: () => {} }), tutorial, stage, root,
-    // Todas las cartas del tutorial, en orden: se dibujan de a una mientras la mesa está quieta.
-    ahead: [...new Set(tutorial.steps.flatMap((_, i) => { const s = tutorial.stateAt(i, true); return [...s.mine, ...s.rival, ...s.played.map(p => p[1]), ...s.spread.map(c => c.id)]; }))].map(id => () => stage.mesh(id)),
+    // Todas las cartas del tutorial, en orden: se bajan apenas abre el juego y se suben a la placa de a una, con la mesa quieta.
+    ahead: [...new Set(tutorial.steps.flatMap((_, i) => { const s = tutorial.stateAt(i, true); return [...s.mine, ...s.rival, ...s.played.map(p => p[1]), ...s.spread.map(c => c.id)]; }))].filter(id => id[0] !== '?').map(id => ({ ready: () => art(`truco-${id}`).userData.ready, make: () => stage.mesh(id) })),
   };
 }

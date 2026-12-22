@@ -1,16 +1,24 @@
 // Cartas, fósforos y mazo en 3D, y cómo viajan según el estado de la mesa.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { cardBack, cardFace } from './art.js';
+import { art } from '../art.js';
+import { matte } from '../matte.js';
 
 const CW = 5.6, CH = CW * (640 / 416), ease = t => 1 - Math.pow(1 - t, 3);
 export const LANE = [-6.6, 0, 6.6];
 export const SCORE = { x: -29, z: [6.2, -6.2] };
 
-export function createTable({ tween }) {
-  const root = new THREE.Group(), cards = new Map(), backMat = printed(cardBack());
-  const edge = new THREE.MeshStandardMaterial({ color: '#e4dcc6', roughness: 0.9 });
-  function printed(map) { map.repeat.set(1 / CW, 1 / CH); map.offset.set(0.5, 0.5); return new THREE.MeshStandardMaterial({ map, roughness: 0.62 }); }
+export function createTable({ tween, wake }) {
+  const root = new THREE.Group(), cards = new Map(), backMat = printed('dorso');
+  const edge = matte({ color: '#e4dcc6' });
+  // Si el dibujo todavía está bajando, la carta aparece en blanco y se completa apenas llega.
+  function printed(id) {
+    const map = art(`truco-${id}`), m = matte({ color: '#f3ead6' });
+    map.repeat.set(1 / CW, 1 / CH); map.offset.set(0.5, 0.5);
+    const dress = () => { m.map = map; m.needsUpdate = true; wake(); };
+    if (map.userData.done) dress(); else map.userData.ready.then(dress, () => {});
+    return m;
+  }
 
   // Una carta: cara, dorso y canto.
   const outline = new THREE.Shape(), r = 0.36, w = CW / 2, h = CH / 2;
@@ -28,7 +36,7 @@ export function createTable({ tween }) {
   const back = { x: DECK.x, y: 1.2, z: DECK.z, rx: 0, ry: DECK.ry, rz: Math.PI };
   function mesh(id) {
     if (cards.has(id)) return cards.get(id);
-    const m = new THREE.Mesh(geo, [id[0] === '?' ? backMat : printed(cardFace(id)), backMat, edge]);
+    const m = new THREE.Mesh(geo, [id[0] === '?' ? backMat : printed(id), backMat, edge]);
     m.castShadow = m.receiveShadow = true; m.rotation.order = 'YXZ'; m.visible = false;
     m.userData.cur = { ...back }; put(m, back);
     root.add(m); cards.set(id, m);
@@ -64,7 +72,7 @@ export function createTable({ tween }) {
   const tint = (g, c) => { const col = new THREE.Color(c), n = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array([...Array(n)].flatMap(() => [col.r, col.g, col.b])), 3)); return g; };
   const LEN = 3.1;
   const stick = mergeGeometries([tint(new THREE.BoxGeometry(LEN, 0.2, 0.2), '#e9c78e'), tint(new THREE.SphereGeometry(0.24, 12, 8).scale(1.45, 1, 1).translate(LEN / 2, 0, 0), '#b92d20')]);
-  const matchMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+  const matchMat = matte({ vertexColors: true });
   const matches = [0, 1].map(p => [...Array(30)].map((_, i) => {
     const sq = Math.floor(i / 5), k = i % 5, half = LEN / 2 + 0.12;
     const cx = SCORE.x + ((sq % 3) - 1) * 4.5, cz = SCORE.z[p] + (sq < 3 ? -2.5 : 2.5), wob = ((i * 37) % 11) / 11 - 0.5;
@@ -82,9 +90,10 @@ export function createTable({ tween }) {
   function apply(state) {
     const want = new Map(), jig = id => (((id.charCodeAt(0) * 31 + id.charCodeAt(id.length - 1) * 7) % 13) / 13 - 0.5) * 0.09;
     const fan = (ids, at) => ids.forEach((id, i) => want.set(id, at(i - (ids.length - 1) / 2)));
+    // La del rival va escalonada: con menos separación, las cartas inclinadas se atraviesan donde se pisan.
     // Tu mano, apenas inclinada hacia vos; la del rival, de espaldas.
     fan(state.mine, k => ({ x: k * 5.95, y: 1.75, z: 15.8 + Math.abs(k) * 0.35, rx: 0.36, ry: -k * 0.07, rz: 0 }));
-    fan(state.rival, k => (state.open ? { x: k * 5.95, y: 0.05, z: -15.4, rx: 0, ry: 0, rz: 0 } : { x: k * 4.4, y: 1.75 + k * 0.07, z: -15.4, rx: 0.36, ry: k * 0.1, rz: Math.PI }));
+    fan(state.rival, k => (state.open ? { x: k * 5.95, y: 0.05, z: -15.4, rx: 0, ry: 0, rz: 0 } : { x: k * 4.4, y: 1.8 + k * 0.2, z: -15.4, rx: 0.36, ry: k * 0.1, rz: Math.PI }));
     state.played.forEach(([who, id, lane]) => want.set(id, { x: LANE[lane] + (who ? 0.5 : -0.2), y: 0.04, z: who ? -4.7 : 4.7, rx: 0, ry: jig(id), rz: 0 }));
     for (const { id, x, z, down, lift = 0 } of state.spread) want.set(id, { x, y: 0.04 + lift * 0.07, z, rx: 0, ry: down ? jig(id) * 2 : 0, rz: down ? Math.PI : 0 });
     for (const id of raised) if (want.has(id)) want.get(id).y += 1.5;

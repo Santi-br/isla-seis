@@ -8,11 +8,14 @@ import { createExplorer } from './explore.js';
 
 const RES = { madera: 'madera', arcilla: 'ladrillo', lana: 'oveja', trigo: 'trigo', mineral: 'roca', dev: 'desarrollo' };
 
-export function openCatan({ scene, small, tween, shoot, setTags, ...view }) {
-  document.title = 'Isla Seis, para aprender Catán en 3D';
-  const board = buildBoard(2026), set = createSet(board, { small });
+// Imágenes que tienen que estar listas para mostrar la mesa.
+export const CATAN_ART = ['agua', 'agua-relieve', ...['madera', 'arcilla', 'lana', 'trigo', 'mineral', 'dorso', 'caballero', 'punto', 'caminos', 'abundancia', 'monopolio'].map(k => `carta-${k}`), 'premio-road', 'premio-army', 'costos-0', 'costos-1', 'costos-2', 'costos-3'];
+
+export function openCatan({ scene, tween, shoot, setTags, small, shades, ...view }) {
+  document.title = 'Catán en 3D · Isla Seis';
+  const board = buildBoard(2026), set = createSet(board, small);
   scene.add(set.root);
-  const stage = createStage({ set, tween }), tutorial = buildTutorial(board);
+  const stage = createStage({ set, tween, shades, small }), tutorial = buildTutorial(board, small);
   const explorer = createExplorer({ set, stage, board, tween, shoot, ...view });
   // Dos modos: tutorial y mesa libre.
   function setFree(on) {
@@ -21,9 +24,9 @@ export function openCatan({ scene, small, tween, shoot, setTags, ...view }) {
     if (on) { setTags([]); stage.raise(); stage.apply(tutorial.showcase()); explorer.view('mesa'); }
   }
   const game = {
-    chapters: CHAPTERS, key: 'isla-seis-paso-3', name: 'Isla Seis',
+    chapters: CHAPTERS, key: 'isla-seis-paso-3', name: 'Catán',
     intro: 'Aprendé a jugar a Catán en unos minutos, con una partida guiada en esta mesa. Proyecto no oficial, con arte propio.',
-    home: { x: 0, z: 1, w: 52, h: 50, phi: 0.72, th: -0.22 }, free: { label: 'Explorar la mesa' }, cardName: r => RES[r],
+    home: { x: 0, z: 1, w: 52, h: 50, phi: 0.72, th: -0.22, m: { x: 0, z: 0, w: 42, h: 38, phi: 0.55, th: -0.12 } }, free: { label: 'Explorar la mesa' }, cardName: r => RES[r],
     score(step, state) { const n = tutorial.points(state); return !step.points ? '' : n === 1 ? '1 punto' : `${n} puntos`; },
   };
   const guide = createGuide({ game, tutorial, stage, shoot, setTags, setFree });

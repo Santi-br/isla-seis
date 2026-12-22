@@ -1,3 +1,4 @@
+@font-face { font-family: Titulo; src: url("@fontsource/young-serif/files/young-serif-latin-400-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 /* La mesa realista: el texto va escrito sobre la sombra de la mesa, sin panel. Se carga después de style.css. */
 .mesa { background: #123a38; color: #f4e8d3; }
 .mesa ::selection { background: #f4e8d3; color: #14100c; }
@@ -52,7 +53,7 @@
 .mesa #games strong { font-size: clamp(3.6rem, 9vw, 8.5rem); font-weight: 700; letter-spacing: -.06em; line-height: .84; color: #fbf5e6; margin-bottom: .8rem; }
 
 @media (max-width: 760px) and (orientation: portrait) {
-  .mesa #lesson { display: block; padding: 3.6rem 1.2rem max(1.2rem, env(safe-area-inset-bottom)); background: linear-gradient(rgb(18 58 56 / 0), rgb(18 58 56 / .9) 3.4rem, #123a38 60%); }
+  .mesa #lesson { display: block; max-height: none; padding: 3.6rem 1.2rem max(1.2rem, env(safe-area-inset-bottom)); background: linear-gradient(rgb(18 58 56 / 0), rgb(18 58 56 / .9) 3.4rem, #123a38 60%); }
   .mesa #title { font-size: 1.75rem; }
   .mesa #say { font-size: 1.08rem; margin-top: .45rem; }
   .mesa #lesson:not(.home) #choices { display: grid; margin-top: .5rem !important; }
@@ -64,11 +65,15 @@
 }
 /* Carga: la foto de portada llena la pantalla hasta que la mesa está lista */
 @view-transition { navigation: auto; }
+::view-transition-group(foto) { animation-duration: .45s; animation-timing-function: cubic-bezier(.3,0,.1,1); }
+::view-transition-image-pair(foto) { overflow: hidden; }
+::view-transition-old(foto), ::view-transition-new(foto) { width: 100%; height: 100%; object-fit: cover; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; }
 .mesa #loading { padding: 0; }
 .mesa #loading::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(rgb(18 58 56 / 0), rgb(18 58 56 / .92)); }
 .mesa #loading img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; view-transition-name: foto; }
 .mesa #loading strong { position: absolute; z-index: 1; left: 3vw; bottom: 3vw; font-size: clamp(4rem, 9vw, 8rem); font-weight: 700; line-height: .84; letter-spacing: -.055em; color: #fbf5e6; }
-.mesa.ready #loading { display: grid; z-index: 1; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .7s .1s, visibility 0s .8s; }
+.mesa.ready #loading { display: grid; z-index: 1; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .45s; }
 .mesa.ready #scene { transition: none; }
 .mesa button { transition: color .18s, background .18s, border-color .18s; }
 .mesa button:focus-visible { outline: 2px solid #ffc94a; outline-offset: 4px; border-radius: 2px; }
@@ -77,7 +82,17 @@
 .mesa .spot.nope::before { background: #e2492b; }
 .mesa .tag { background: rgb(18 58 56 / .88); font-weight: 600; padding: .32rem .6rem; }
 .mesa .tag.big { font-weight: 700; color: #ffc94a; }
-.mesa .tag.no { background: #b8351d; border-color: #fbf5e6; border-radius: 50%; }
+/* Suma de la tirada: tiene que leerse de lejos. */
+.mesa .tag.sum { font-size: 1.7rem; font-weight: 700; line-height: 1.1; padding: .45rem 1rem; color: #ffc94a; }
+.mesa .tag.no { background: #b8351d; border-color: #fbf5e6; border-radius: 50%; padding: 0; width: 28px; height: 28px; font-size: 0; }
+/* La cruz se dibuja con dos barras: la letra ✕ no queda centrada en todos los teléfonos. */
+.mesa .tag.no::before, .mesa .tag.no::after { content: ""; position: absolute; inset: 0; margin: auto; width: 14px; height: 3px; border: 0; border-radius: 1px; background: #fff; rotate: 45deg; translate: none; }
+.mesa .tag.no::after { rotate: -45deg; }
+/* Doble toque: el navegador del teléfono agrandaba la página en cualquier lado. */
+html, body { touch-action: manipulation; }
+body:not(.cover) { touch-action: none; overscroll-behavior: none; }
+body:not(.cover) :is(#lesson.indexing, .pieces) { touch-action: pan-x pan-y; }
+.mesa button { touch-action: manipulation; }
 
 /* Portada: la foto que mirás gana lugar */
 @media (min-width: 761px) and (hover: hover) {
@@ -112,7 +127,8 @@
 .mesa #panel { background: none; border-radius: 0; padding: 0 3rem 1rem 0; width: min(38rem, 100%); }
 .mesa #panel h2 { font-size: clamp(1.9rem, 3vw, 2.7rem); font-weight: 700; letter-spacing: -.03em; padding: 0; }
 .mesa #panel p { font-size: 1.15rem; line-height: 1.4; color: #e4ede6; }
-.mesa #close { top: 0; right: 0; background: none; }
+.mesa #close { position: static; width: auto; height: auto; background: none; padding: 0; min-height: 44px; color: #fbf5e6; font-size: 1.1rem; font-weight: 600; text-decoration: underline; text-underline-offset: .3em; }
+.mesa #roll { margin-right: 1.6rem; }
 .mesa #roll { background: none; color: #ffc94a; padding: 0; font-size: 1.3rem; font-weight: 700; margin-top: .4rem; }
 
 @media (max-width: 760px) and (orientation: portrait) {
@@ -178,3 +194,9 @@ body:not(.ready) #center, body:has(#lesson.indexing) #center { display: none; }
 .mesa .spot.mark:not(:empty)::before { inset: 6px; background: #ffc94a; z-index: -1; }
 .mesa .spot.mark:not(:empty)::after { display: none; }
 .mesa .spot.mark { isolation: isolate; }
+
+/* Avance de la carga, sobre la foto */
+#avance { position: absolute; z-index: 1; inset: auto 0 0; height: 6px; background: #ffc94a; transform-origin: 0 50%; scale: 0 1; transition: scale .35s ease-out; }
+
+/* Nombre del proyecto en la portada */
+.mesa #games h1 span { all: unset; display: block; font: 600 1.05rem/1.3 "Instrument Sans Variable", sans-serif; letter-spacing: 0; color: #fbf5e6; }

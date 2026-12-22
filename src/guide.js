@@ -1,6 +1,7 @@
 // Panel del tutorial: portada, pasos, tareas, preguntas e índice.
 // Sirve para cualquier juego: cada uno trae sus textos en `game`.
-const $ = s => document.querySelector(s);
+import { portrait } from './look.js';
+const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms));
 
 // game: { chapters, key, name, intro, home, free: { label, go }, score(paso, estado), cardName(clave) }
 export function createGuide({ game, tutorial, stage, shoot, setTags, setFree }) {
@@ -43,25 +44,44 @@ export function createGuide({ game, tutorial, stage, shoot, setTags, setFree }) 
     setTags([]); stage.raise(); stage.apply(tutorial.showcase());
     frame(game.home, 1500);
   }
+  // En el celular, al resolver se muestra primero el tablero y después la mano (task.show).
+  const ending = task => (portrait() && task?.show ? task.show.at(-1) : task?.shot);
   function restart() { done.clear(); go(0); }
   function leave() {
     if (game.free.go !== undefined) return go(game.free.go);
     run++; box.hidden = true; mode = 'free'; setFree(true);
   }
 
+  // Una tirada: la cámara se acerca, los dados ruedan y la suma queda un momento a la vista. Devuelve false si se interrumpe.
+  async function throwDice(vals, mine, { src, who, ms, hold = 1300 } = {}) {
+    setTags([]);
+    if (lastShot !== stage.dice.shot) { frame(stage.dice.shot, 750); await wait(520); if (mine !== run) return false; }
+    await stage.roll(vals, 'center', { src, ms });
+    if (mine !== run) return false;
+    setTags([stage.dice.sum(vals, who)]);
+    await wait(hold);
+    if (mine !== run) return false;
+    setTags([]);
+    return true;
+  }
+
   // Muestra turnos de a uno: tira o pone piezas, deja el cartel y pasa al siguiente. Devuelve false si se interrumpe.
   async function playTurns(turns, state, mine) {
     let tags = [];
     for (const t of turns) {
-      if (t.roll) await stage.roll(t.roll, 'center', { ms: 800, src: t.src });
-      if (mine !== run) return false;
+      if (t.m && portrait()) { frame(t.m, 750); await wait(420); if (mine !== run) return false; }
+      if (t.roll && !await throwDice(t.roll, mine, { src: t.src, who: t.who, ms: 950, hold: 850 })) return false;
       t.do?.(state); stage.apply(state);
       if (t.alone) tags = [];
       if (t.tag) tags.push(t.tag);
-      setTags(tags); showScore(state);
-      await new Promise(r => setTimeout(r, t.roll ? 350 : t.ms || 1100));
+      showScore(state);
+      if (t.roll) continue; // los carteles de cada uno van todos juntos al final, sobre la mesa entera
+      setTags(tags);
+      await wait(t.ms || 1100);
       if (mine !== run) return false;
     }
+    if (turns.some(t => t.roll) || (portrait() && turns.some(t => t.m))) frame(steps[cur].shot, 900);
+    if (turns.some(t => t.roll)) setTags(tags);
     return true;
   }
 
@@ -137,10 +157,10 @@ export function createGuide({ game, tutorial, stage, shoot, setTags, setFree }) 
     if (ready && st.task) message(st.task.ok, 'good'); else message(st.text || 'Elegí una respuesta.');
     const pending = (st.task || st.quiz) && !ready;
     next.disabled = false; next.hidden = !!st.end;
-    next.textContent = st.task && !ready ? 'Mostrame' : 'Seguir';
-    next.classList.toggle('quiet', !!pending);
+    // Si la tarea es una sola acción, va en el botón principal: menos cosas en pantalla y más lugar para la mesa.
+    next.textContent = st.task && !ready ? st.task.button || 'Mostrame' : 'Seguir';
+    next.classList.toggle('quiet', !!pending && !st.task?.button);
 
-    if (st.task?.button && !ready) button(st.task.button, finish, true);
     st.quiz?.forEach(([text, right, why]) => button(text, b => {
       for (const o of choices.children) delete o.dataset.state;
       b.dataset.state = right ? 'right' : 'wrong';
@@ -155,10 +175,11 @@ export function createGuide({ game, tutorial, stage, shoot, setTags, setFree }) 
 
     const state = stateAt(i, ready);
     showScore(state); setTags([]);
-    frame((ready && st.task?.shot) || st.shot);
+    const rolls = st.roll && onward;
+    if (!rolls) frame((ready && ending(st.task)) || st.shot);
     phase.hidden = st.phase === undefined;
     [...phase.children].forEach((li, k) => { const on = st.phase === k || st.phase === 'all'; li.classList.toggle('on', on); st.phase === k ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current'); });
-    if (st.roll && onward) { await stage.roll(st.roll, 'center'); if (mine !== run) return; }
+    if (rolls) { if (!await throwDice(st.roll, mine)) return; frame(st.shot); }
     if (st.turns && onward) {
       const before = () => (tutorial.beforeTurns ? tutorial.beforeTurns(i) : stateAt(i - 1, true));
       stage.raise(); stage.apply(before());
@@ -176,8 +197,9 @@ export function createGuide({ game, tutorial, stage, shoot, setTags, setFree }) 
     else if (st.look) setTags(st.look.map(l => ({ ...l, onTap: el => {
       const again = el.classList.contains('on');
       document.querySelectorAll('.spot.on').forEach(o => o.classList.remove('on'));
+      if (l.shot) frame(again ? st.shot : l.shot, 700);
       if (again) return message(st.text);
-      el.classList.add('on'); message(l.say);
+      el.classList.add('on'); message(`${l.say}${l.shot ? ' Tocala de nuevo para ver las demás.' : ''}`);
     } })));
     else if (ready && st.task?.tags) setTags(st.task.tags);
     else if (ready && st.task?.turns) setTags(lastTags(st.task.turns));
@@ -188,11 +210,23 @@ export function createGuide({ game, tutorial, stage, shoot, setTags, setFree }) 
   async function finish() {
     const i = cur, task = steps[i].task, mine = ++run;
     done.add(i); setTags([]); choices.replaceChildren();
-    if (task.roll) { next.disabled = true; await stage.roll(task.roll, 'center'); if (mine !== run) return; next.disabled = false; }
+    if (task.roll) { next.disabled = true; if (!await throwDice(task.roll, mine)) return; next.disabled = false; }
     if (task.turns) { next.disabled = true; if (!await playTurns(task.turns, stateAt(i, false), mine)) return; next.disabled = false; }
-    if (task.shot && lastShot !== task.shot) frame(task.shot);
-    const state = stateAt(i, true);
+    const state = stateAt(i, true), beats = portrait() && task.show;
     stage.raise(task.raise || []);
+    if (beats) {
+      message(task.ok, 'good');
+      if (beats.length > 1) {
+        // Primero el tablero, con la pieza ya puesta; las cartas esperan a que la cámara llegue a la mano.
+        frame(beats[0], 800); stage.apply({ ...state, hand: stateAt(i, false).hand });
+        next.textContent = 'Seguir'; next.classList.remove('quiet');
+        await wait(1900); if (mine !== run) return;
+      }
+      frame(beats.at(-1), 900);
+    } else {
+      const end = task.shot || (task.roll && steps[i].shot);
+      if (end && lastShot !== end) frame(end);
+    }
     stage.apply(state, { from: task.from });
     if (task.tags) setTags(task.tags);
     message(task.ok, 'good'); showScore(state);

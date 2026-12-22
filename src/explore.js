@@ -1,17 +1,17 @@
 // Mesa libre: tocar cualquier pieza para consultar qué es y para qué sirve.
 import * as THREE from 'three';
 import { describe } from './info.js';
+import { portrait } from './look.js';
 
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export function createExplorer({ set, stage, board, camera, controls, tween, shoot, canvas, flying }) {
   const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), box = new THREE.Box3(), panel = $('#panel');
-  let selected = null, hovered = null, free = false, down = null, pointer = null, rolling = false;
-  const portrait = () => innerWidth / innerHeight < 0.9;
+  let selected = null, hovered = null, free = false, down = null, pointer = null, rolling = false, tapped = -1e3;
   const VIEWS = {
-    mesa: () => ({ x: 0, z: 4, w: portrait() ? 54 : 96, h: 84, phi: 0.67, th: -0.16 }),
-    arriba: () => ({ x: 0, z: 0, w: 52, h: 48, phi: 0.02 }),
+    mesa: () => ({ x: 0, z: 4, w: 96, h: 84, phi: 0.67, th: -0.16, m: { x: 0, z: 1, w: 43, h: 44, phi: 0.45 } }),
+    arriba: () => ({ x: 0, z: 0, w: 52, h: 48, phi: 0.02, m: { x: 0, z: 0, w: 41, h: 40, phi: 0.02 } }),
     ras: () => ({ x: 0, z: 1, w: 24, h: 16, phi: 1.4, th: -0.35 }),
   };
   function view(name, ms) {
@@ -65,8 +65,13 @@ export function createExplorer({ set, stage, board, camera, controls, tween, sho
   canvas.addEventListener('pointerdown', e => (down = { x: e.clientX, y: e.clientY }));
   canvas.addEventListener('pointerup', e => {
     if (!free || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7) return;
-    const o = pick(e);
-    o ? select(o) : deselect();
+    // Un doble toque no puede llevar a cualquier lado: con la cámara en viaje no se elige nada,
+    // y tocar lo mismo o la mesa vacía vuelve a la vista completa.
+    if (flying() || e.timeStamp - tapped < 450) return;
+    tapped = e.timeStamp;
+    const o = pick(e), was = selected;
+    if (o && o !== was) return select(o);
+    deselect(); if (was) view('mesa');
   });
   canvas.addEventListener('pointermove', e => { pointer = free && e.pointerType === 'mouse' && !e.buttons ? e : null; });
   canvas.addEventListener('pointerleave', () => { pointer = null; hover(null); });
@@ -87,7 +92,7 @@ export function createExplorer({ set, stage, board, camera, controls, tween, sho
     if (onDice()) {
       $('#panel h2').textContent = `Salió ${sum}`;
       $('#panel p').textContent = sum === 7 ? 'Con 7 no produce nadie: se mueve el ladrón.' : `${hits.length === 1 ? 'Produce 1 terreno' : `Producen ${hits.length} terrenos`} con el número ${sum}.`;
-      await wait(700);
+      await wait(1300);
       if (onDice()) {
         await view('arriba'); stage.raise(hits);
         await wait(1800);
