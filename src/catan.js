@@ -11,9 +11,15 @@ const RES = { madera: 'madera', arcilla: 'ladrillo', lana: 'oveja', trigo: 'trig
 // Imágenes que tienen que estar listas para mostrar la mesa.
 export const CATAN_ART = ['agua', 'agua-relieve', ...['madera', 'arcilla', 'lana', 'trigo', 'mineral', 'dorso', 'caballero', 'punto', 'caminos', 'abundancia', 'monopolio'].map(k => `carta-${k}`), 'premio-road', 'premio-army', 'costos-0', 'costos-1', 'costos-2', 'costos-3'];
 
-export function openCatan({ scene, tween, shoot, setTags, small, shades, ...view }) {
+// Tablero y piezas, sin nada de la página: se puede armar por adelantado desde la portada.
+export function buildCatan(small) {
+  const board = buildBoard(2026);
+  return { board, set: createSet(board, small) };
+}
+
+export function openCatan({ scene, tween, shoot, setTags, small, shades, built, ...view }) {
   document.title = 'Catán en 3D · Isla Seis';
-  const board = buildBoard(2026), set = createSet(board, small);
+  const { board, set } = built;
   scene.add(set.root);
   const stage = createStage({ set, tween, shades, small }), tutorial = buildTutorial(board, small);
   const explorer = createExplorer({ set, stage, board, tween, shoot, ...view });

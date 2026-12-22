@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { CATAN_ART, openCatan } from './catan.js';
+import { CATAN_ART, buildCatan, openCatan } from './catan.js';
 import { TRUCO_ART, openTruco } from './truco/index.js';
-import { arrive } from './art.js';
+import { arrive, art } from './art.js';
 import { look, portrait } from './look.js';
 import { createShades } from './shade.js';
 import { TOP } from './pieces.js';
@@ -30,7 +30,50 @@ export const preload = async () => {
   await arrive(look.wood(small)); await base();
   if (navigator.connection?.saveData) return;
   for (const [, pictures] of Object.values(GAMES)) await arrive(pictures);
+  await ahead();
 };
+const FONTS = ['Titulo', '"Instrument Sans Variable"'];
+const letters = () => Promise.all(FONTS.map(f => document.fonts.load(`400 40px ${f}`, 'Aá8')));
+// El tablero de Catán es lo más pesado de armar: se hace una sola vez, desde la portada si da el tiempo o al entrar.
+let chosen = null, island = null;
+const catanTable = (tell = () => {}) => {
+  island ??= { tell, done: (async () => {
+    await letters();
+    await breathe();
+    const built = buildCatan(small);
+    await breathe();
+    await look.pieces(built.set.root, { parts: built, small, game: 'catan', breathe: k => { island.tell(k); return breathe(); } });
+    return built;
+  })() };
+  island.tell = tell;
+  return island.done;
+};
+// Con la portada quieta: arma el tablero y lo sube a la placa de a partes. Se corta apenas se elige un juego.
+async function ahead() {
+  const { renderer, scene } = await base();
+  if (chosen) return;
+  const { root } = (await catanTable()).set, camera = new THREE.PerspectiveCamera(32, 1, 4, 500);
+  camera.position.set(0, 90, 60); camera.lookAt(0, 0, 0);
+  for (const name of [...CATAN_ART, ...TRUCO_ART]) { await breathe(); if (chosen) return; renderer.initTexture(art(name)); }
+  await renderer.compileAsync(root, camera, scene);
+  const parts = [...root.children];
+  for (let i = 0; i < parts.length; i += 6) {
+    await breathe();
+    if (chosen) return;
+    const back = [], now = new Set(parts.slice(i, i + 6));
+    for (const o of parts) { back.push([o, 'visible', o.visible]); o.visible = now.has(o); }
+    for (const o of now) o.traverse(m => { back.push([m, 'frustumCulled', m.frustumCulled]); m.frustumCulled = false; });
+    scene.add(root); renderer.setPixelRatio(1); renderer.setSize(64, 64, false); renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
+    scene.remove(root);
+    for (const [o, key, v] of back) o[key] = v;
+  }
+}
+// Si al final se eligió otro juego, se libera la memoria del tablero.
+function forget() {
+  island?.done.then(({ set }) => set.root.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) m?.map?.dispose(); }), () => {});
+  island = null;
+}
 let ground = null;
 const base = () => (ground ??= (async () => {
   await breathe();
@@ -57,12 +100,15 @@ const base = () => (ground ??= (async () => {
 
 export async function start(name, tell) {
   const [open, pictures] = GAMES[name];
+  chosen = name;
+  if (name !== 'catan') forget();
   let done = 0;
   const mark = k => tell((done = Math.max(done, k)));
   const images = arrive([...look.wood(small), ...pictures], k => mark(0.05 + k * 0.35));
   images.catch(() => {});
-  await Promise.all(['Titulo', '"Instrument Sans Variable"'].map(f => document.fonts.load(`400 40px ${f}`, 'Aá8')));
+  await letters();
   const { renderer, scene } = await base();
+  const built = name === 'catan' ? await catanTable(k => mark(0.4 + k * 0.35)) : null;
   look.play(name);
   const shades = createShades(scene, name === 'catan' ? TOP : 0);
 
@@ -232,11 +278,11 @@ export async function start(name, tell) {
       tags.find(t => t.tap && Math.abs(hit.x - t.pos.x) < w / 2 && hit.z < t.pos.z + 1 && hit.z > t.pos.z - h)?.el.click();
     });
   }
-  const { guide, explorer, ahead = [], ...parts } = open({ tapCards, scene, small, tween, shades, wake, shoot, setTags, camera, controls, canvas: renderer.domElement, flying: () => flight });
+  const { guide, explorer, ahead = [], ...parts } = open({ built, tapCards, scene, small, tween, shades, wake, shoot, setTags, camera, controls, canvas: renderer.domElement, flying: () => flight });
   addEventListener('keydown', e => (explorer?.on() ? explorer.key(e) : guide.key(e)));
 
   await breathe();
-  await look.pieces(parts.root || parts.set.root, { parts, small, game: name, breathe: k => { mark(0.4 + k * 0.35); return breathe(); } });
+  if (!built) await look.pieces(parts.root || parts.set.root, { parts, small, game: name, breathe: k => { mark(0.4 + k * 0.35); return breathe(); } });
   await images;
   mark(0.78);
 
