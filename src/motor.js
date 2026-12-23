@@ -246,11 +246,13 @@ export async function start(name, tell, seen) {
     tagBox.replaceChildren();
     tags = list.map(t => {
       const el = document.createElement(t.onTap ? 'button' : 'span');
-      el.className = t.onTap ? 'spot' : t.voice ? `voice ${t.voice}` : t.no ? 'tag no' : t.sum ? 'tag sum' : t.big ? 'tag big' : 'tag';
+      el.className = t.onTap ? 'spot' : t.face ? 'cara' : t.voice ? `voice ${t.voice}` : t.no ? 'tag no' : t.sum ? 'tag sum' : t.big ? 'tag big' : 'tag';
       if (t.mark) { el.classList.add('mark'); el.textContent = t.mark; }
-      if (t.onTap) { el.setAttribute('aria-label', t.name); el.addEventListener('click', () => t.onTap(el)); } else el.textContent = t.text;
+      if (t.onTap) { el.setAttribute('aria-label', t.name); el.addEventListener('click', () => t.onTap(el)); }
+      else if (t.face) { el.innerHTML = t.face; el.setAttribute('role', 'img'); el.setAttribute('aria-label', t.text); }
+      else el.textContent = t.text;
       tagBox.append(el);
-      return { el, pos: v3(t.pos.x, t.pos.y, t.pos.z), tap: !!t.onTap, label: !t.onTap && !t.voice && !t.no };
+      return { el, pos: v3(t.pos.x, t.pos.y, t.pos.z), tap: !!t.onTap, wide: t.wide, label: !t.onTap && !t.voice && !t.no && !t.face };
     });
     for (const t of tags) if (t.label) { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; }
     placeTags(); wake();
@@ -267,6 +269,8 @@ export async function start(name, tell, seen) {
         for (const o of taken) if (Math.abs(o.x - x) < (o.w + t.w) / 2 + 4 && Math.abs(o.y - y) < (o.h + t.h) / 2 + 3) y = o.y + (o.h + t.h) / 2 + 3;
         taken.push({ x, y, w: t.w, h: t.h });
       }
+      // Un dibujo (wide) mide lo que mediría apoyado en la mesa.
+      if (t.wide) { proj.copy(t.pos).setX(t.pos.x + t.wide / 2).project(camera); t.el.style.width = `${Math.abs(((proj.x + 1) / 2) * innerWidth - x) * 2}px`; }
       t.el.style.translate = `${x}px ${y}px`;
     }
   }

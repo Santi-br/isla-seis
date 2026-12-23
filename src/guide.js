@@ -13,10 +13,14 @@ export function createGuide({ game, tutorial, stage, shoot, setTags, setFree }) 
   const box = $('#lesson'), title = $('#title'), say = $('#say'), choices = $('#choices'), next = $('#next'), back = $('#back');
   const chapter = $('#chapter'), score = $('#score'), index = $('#index'), phase = $('#phase'), track = $('.track');
   const done = new Set();
-  let cur = -1, run = 0, mode = 'home', lastShot = null;
+  let cur = -1, run = 0, mode = 'home', lastShot = null, beat = 0;
 
   const frame = (s, ms) => shoot((lastShot = s), ms);
-  function message(text, tone = '') { say.textContent = text; say.dataset.tone = tone; }
+  // Lo que va entre asteriscos en un texto sale subrayado con el trazo azul.
+  function message(text, tone = '') {
+    say.replaceChildren(...text.split('*').map((t, i) => (i % 2 ? Object.assign(document.createElement('b'), { textContent: t }) : t)));
+    say.dataset.tone = tone;
+  }
   function button(text, onTap, main) {
     const b = document.createElement('button');
     b.textContent = text; b.className = main ? 'main' : 'option';
@@ -147,7 +151,7 @@ export function createGuide({ game, tutorial, stage, shoot, setTags, setFree }) 
 
   async function go(i) {
     const mine = ++run, st = steps[i], ready = done.has(i), onward = i === cur + 1;
-    cur = i; mode = 'step'; memo.set(i);
+    cur = i; mode = 'step'; beat = 0; memo.set(i);
     box.className = ''; showIndex(false);
     chapter.querySelector('span').textContent = CHAPTERS[st.ch];
     $('#bar').style.scale = `${(i + 1) / steps.length} 1`;
@@ -207,6 +211,17 @@ export function createGuide({ game, tutorial, stage, shoot, setTags, setFree }) 
     else if (st.turns) setTags(lastTags(st.turns));
   }
 
+  // Explicación obligada (tour): se ve de a una, y el botón se habilita cuando ya se alcanzó a mirar.
+  async function showBeat(k) {
+    const mine = ++run, { tour } = steps[cur].task, t = tour[k], state = stateAt(cur, false), focused = document.activeElement === next;
+    beat = k + 1; t.set(state); stage.apply(state); setTags(t.tags);
+    message(`${k + 1} de ${tour.length}. ${t.say}`);
+    if (t.shot && lastShot !== t.shot) frame(t.shot);
+    next.textContent = t.next; next.disabled = true;
+    await wait(1700); if (mine !== run) return;
+    next.disabled = false; if (focused) next.focus({ preventScroll: true });
+  }
+
   async function finish() {
     const i = cur, task = steps[i].task, mine = ++run;
     done.add(i); setTags([]); choices.replaceChildren();
@@ -235,10 +250,14 @@ export function createGuide({ game, tutorial, stage, shoot, setTags, setFree }) 
   }
   function forward() {
     if (mode !== 'step' || next.disabled) return;
-    if (steps[cur].task && !done.has(cur)) finish();
+    const { task } = steps[cur];
+    if (task && !done.has(cur)) task.tour && beat < task.tour.length ? showBeat(beat) : finish();
     else if (cur < steps.length - 1) go(cur + 1);
   }
-  const backward = () => (cur > 0 ? go(cur - 1) : home());
+  const backward = () => {
+    if (beat && !done.has(cur)) return beat > 1 ? showBeat(beat - 2) : go(cur);
+    cur > 0 ? go(cur - 1) : home();
+  };
 
   next.addEventListener('click', forward);
   back.addEventListener('click', backward);

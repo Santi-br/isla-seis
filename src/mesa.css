@@ -231,3 +231,36 @@ body:not(.ready) #center, body:has(#lesson.indexing) #center { display: none; }
 @keyframes carga-sube { from { opacity: 0; transform: translateY(.4em); } }
 @keyframes carga-aparece { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .carga * { animation: none !important; } .carga #avance { opacity: 1; } }
+
+/* Cara que hace las señas del Truco. Quieta muestra la seña; la animación sale de la cara normal y vuelve. */
+.mesa .cara { transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 5px 7px rgb(0 0 0 / .45)); }
+.mesa .cara svg { display: block; width: 100%; height: auto; }
+.cara :is(.normal, .cerrado) { opacity: 0; }
+.cara-guino .cerrado { opacity: 1; }
+.cara-guino .ojo:not(.der) { opacity: 0; }
+.cara-cejas .ceja { transform: translateY(-15px); }
+.cara .gesto { animation: sena-aparece 2.8s infinite; }
+.cara .normal { animation: sena-tapa 2.8s infinite; }
+.cara-normal :is(.gesto, .normal) { animation: none; }
+.cara-guino .cerrado { animation: sena-aparece 2.8s infinite; }
+.cara-guino .ojo:not(.der) { animation: sena-tapa 2.8s infinite; }
+.cara-cejas .ceja { animation: sena-cejas 2.8s cubic-bezier(.3, 0, .2, 1) infinite; }
+@keyframes sena-aparece { 0%, 17% { opacity: 0; } 21%, 88% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes sena-tapa { 0%, 17% { opacity: 1; } 21%, 88% { opacity: 0; } 92%, 100% { opacity: 1; } }
+@keyframes sena-cejas { 0%, 14% { transform: none; } 24%, 38% { transform: translateY(-15px); } 46% { transform: translateY(-4px); } 54%, 86% { transform: translateY(-15px); } 96%, 100% { transform: none; } }
+/* Labio mordido: bajan los dientes, el labio se mete y aprieta dos veces. Besito: los labios salen y vuela un corazón. */
+.cara .dientes { transform-origin: 100px 164px; animation: sena-dientes 2.8s cubic-bezier(.3, 0, .2, 1) infinite; }
+.cara .aprieta { animation: sena-aprieta 2.8s infinite; }
+.cara .bajo { transform-origin: 100px 168px; animation: sena-bajo 2.8s cubic-bezier(.3, 0, .2, 1) infinite; }
+.cara .labios { transform-origin: 100px 170px; animation: sena-labios 2.8s cubic-bezier(.3, 0, .2, 1) infinite; }
+.cara .corazon { transform-origin: 132px 145px; animation: sena-corazon 2.8s cubic-bezier(.2, .6, .3, 1) infinite; }
+@keyframes sena-dientes { 0%, 24% { transform: scaleY(0); } 36%, 88% { transform: none; } 92%, 100% { transform: scaleY(0); } }
+@keyframes sena-bajo { 0%, 22% { transform: translateY(4px); } 36%, 48% { transform: none; } 55% { transform: translateY(-2.5px); } 63%, 69% { transform: none; } 76% { transform: translateY(-2.5px); } 84%, 100% { transform: none; } }
+@keyframes sena-aprieta { 0%, 46% { opacity: 0; } 52%, 58% { opacity: 1; } 65% { opacity: 0; } 73%, 86% { opacity: 1; } 91%, 100% { opacity: 0; } }
+@keyframes sena-labios { 0%, 19% { transform: scale(.8); } 32% { transform: scale(1.18); } 42%, 100% { transform: none; } }
+@keyframes sena-corazon { 0%, 30% { opacity: 0; transform: translate(-24px, 20px) scale(.3); } 38% { opacity: 1; } 58%, 82% { opacity: 1; transform: none; } 91%, 100% { opacity: 0; transform: translate(5px, -9px); } }
+/* Trazo azul: lo que hay que tocar y las palabras clave de cada paso. */
+.mesa { --trazo: #4d9bff; }
+.mesa .spot:not(.mark, .on, .nope)::before { box-shadow: 0 0 0 3px #2b1a12, 0 0 0 6px var(--trazo), 0 3px 10px 5px rgb(0 0 0 / .5); }
+.mesa .spot:not(.mark, .on, .nope)::after { inset: 7px; border: 3px solid var(--trazo); }
+.mesa #say b { font-weight: 700; color: #fff8e6; padding-bottom: .16em; -webkit-box-decoration-break: clone; box-decoration-break: clone; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5.5Q25 2 50 4T99 3' fill='none' stroke='%234d9bff' stroke-width='2.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 100% / 100% .36em no-repeat; }
