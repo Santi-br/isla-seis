@@ -6,17 +6,20 @@ import { matte } from '../matte.js';
 
 const CW = 5.6, CH = CW * (640 / 416), ease = t => 1 - Math.pow(1 - t, 3);
 export const LANE = [-6.6, 0, 6.6];
+// Mientras nadie tiró, las dos manos están más cerca del centro: se ven más grandes y el canto entra en el medio.
+// Con solo (cuando se cuenta el envido) se separan, para mirar únicamente la tuya.
+export const HANDS = { near: 8, far: 15.8 };
 export const SCORE = { x: -29, z: [6.2, -6.2] };
 
 export function createTable({ tween, wake, shades }) {
   const root = new THREE.Group(), cards = new Map(), backMat = printed('dorso');
   const edge = matte({ color: '#e4dcc6' });
-  // Si el dibujo todavía está bajando, la carta aparece en blanco y se completa apenas llega.
-  function printed(id) {
+  // Si el dibujo todavía está bajando, la carta muestra el dorso, y la cara aparece apenas llega: en blanco parecía un error.
+  function printed(id, meanwhile) {
     const map = art(`truco-${id}`), m = matte({ color: '#f3ead6' });
     map.repeat.set(1 / CW, 1 / CH); map.offset.set(0.5, 0.5);
     const dress = () => { m.map = map; m.needsUpdate = true; wake(); };
-    if (map.userData.done) dress(); else map.userData.ready.then(dress, () => {});
+    if (map.userData.done) dress(); else { m.map = meanwhile || null; map.userData.ready.then(dress, () => {}); }
     return m;
   }
 
@@ -36,7 +39,7 @@ export function createTable({ tween, wake, shades }) {
   const back = { x: DECK.x, y: 1.2, z: DECK.z, rx: 0, ry: DECK.ry, rz: Math.PI };
   function mesh(id) {
     if (cards.has(id)) return cards.get(id);
-    const m = new THREE.Mesh(geo, [id[0] === '?' ? backMat : printed(id), backMat, edge]);
+    const m = new THREE.Mesh(geo, [id[0] === '?' ? backMat : printed(id, backMat.map), backMat, edge]);
     m.castShadow = m.receiveShadow = true; m.rotation.order = 'YXZ'; m.visible = false;
     m.userData.cur = { ...back }; put(m, back);
     root.add(m); cards.set(id, m);
@@ -94,8 +97,9 @@ export function createTable({ tween, wake, shades }) {
     const fan = (ids, at) => ids.forEach((id, i) => want.set(id, at(i - (ids.length - 1) / 2)));
     // La del rival va escalonada: con menos separación, las cartas inclinadas se atraviesan donde se pisan.
     // Tu mano, apenas inclinada hacia vos; la del rival, de espaldas.
-    fan(state.mine, k => ({ x: k * 5.95, y: 1.75, z: 15.8 + Math.abs(k) * 0.35, rx: 0.36, ry: -k * 0.07, rz: 0 }));
-    fan(state.rival, k => (state.open ? { x: k * 5.95, y: 0.05, z: -15.4, rx: 0, ry: 0, rz: 0 } : { x: k * 4.4, y: 1.8 + k * 0.2, z: -15.4, rx: 0.36, ry: k * 0.1, rz: Math.PI }));
+    const z = !state.played.length && state.rival.length && !state.solo ? HANDS.near : HANDS.far;
+    fan(state.mine, k => ({ x: k * 5.95, y: 1.75, z: z + Math.abs(k) * 0.35, rx: 0.36, ry: -k * 0.07, rz: 0 }));
+    fan(state.rival, k => (state.open ? { x: k * 5.95, y: 0.05, z: 0.4 - z, rx: 0, ry: 0, rz: 0 } : { x: k * 4.4, y: 1.8 + k * 0.2, z: 0.4 - z, rx: 0.36, ry: k * 0.1, rz: Math.PI }));
     state.played.forEach(([who, id, lane]) => want.set(id, { x: LANE[lane] + (who ? 0.5 : -0.2), y: 0.04, z: who ? -4.7 : 4.7, rx: 0, ry: jig(id), rz: 0 }));
     for (const { id, x, z, down, lift = 0 } of state.spread) want.set(id, { x, y: 0.04 + lift * 0.07, z, rx: 0, ry: down ? jig(id) * 2 : 0, rz: down ? Math.PI : 0 });
     for (const id of raised) if (want.has(id)) want.get(id).y += 1.5;

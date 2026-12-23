@@ -260,7 +260,7 @@ function props(root, game) {
       for (let i = 0; i < 5; i++) { ctx.save(); ctx.translate(256 + (i - 2) * 64, 160); ctx.rotate((i - 2) * 0.12); ctx.fillRect(-7, -58, 14, 150); ctx.beginPath(); ctx.ellipse(0, -72, 15, 23, 0, 0, 7); ctx.fill(); ctx.restore(); }
     });
     const s = matte({ color: '#5a3a26' }), t = matte({ map: label });
-    put(new THREE.BoxGeometry(6.4, 1.6, 4), [s, s, t, t, s, s], -29, 0.8, 17).rotation.y = 0.35;
+    put(new THREE.BoxGeometry(6.4, 1.6, 4), [s, s, t, t, s, s], -42, 0.8, 5).rotation.y = 0.35;
   }
   root.add(g);
 }

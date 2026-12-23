@@ -1,13 +1,16 @@
 // Guion de Truco. Cada paso dice qué cambia en la mesa (set), qué se mira (shot) y qué tiene que hacer la persona (task).
 import { ORDER, cardName, envido, falta, flor, winner } from './rules.js';
-import { LANE, SCORE } from './table.js';
+import { HANDS, LANE, SCORE } from './table.js';
 
 export const CHAPTERS = ['La idea', 'Las cartas', 'La mano', 'El truco', 'El envido', 'Mentir', 'La flor', 'De a cuatro', 'Repaso'];
 
-const PLAY = { x: 0, z: 1, w: 25, h: 44, phi: 0.5 }, HAND = { x: 0, z: 15.4, w: 20, h: 13, phi: 0.5 };
-const PAIR = { x: 0, z: 0, w: 17.5, h: 22, phi: 0.35 }, TRIO = { ...PAIR, w: 22 };
-const MATCHES = { x: SCORE.x, z: 0, w: 19, h: 27, phi: 0.35 }, ROW = { x: 0, z: 0, w: 27, h: 22, phi: 0.35 };
-const me = text => ({ pos: { x: 0, y: 0.4, z: 9.9 }, text, voice: 'vos' }), him = text => ({ pos: { x: 0, y: 0.4, z: -9.8 }, text, voice: 'rival' });
+const PLAY = { x: 0, z: 1, w: 25, h: 44, phi: 0.5 }, HAND = { x: 0, z: HANDS.far - 0.9, w: 20, h: 16, phi: 0.5, m: { x: 0, z: HANDS.far - 0.4, w: 19.6, h: 13, phi: 0.52 } };
+// m: encuadre propio del celular. En la compu hace falta más aire arriba, donde está el encabezado.
+const TALK = { x: 0, z: 0, w: 22, h: 32, phi: 0.5, m: { x: 0, z: 0, w: 19, h: 25, phi: 0.5 } };
+const TIE = { x: -3.3, z: 0.6, w: 18, h: 27, phi: 0.35, m: { x: -3.3, z: 0.8, w: 15, h: 21, phi: 0.35 } };
+const PAIR = { x: 0, z: -0.4, w: 17.5, h: 26, phi: 0.35, m: { x: 0, z: 0.4, w: 16.5, h: 22, phi: 0.37 } }, TRIO = { ...PAIR, w: 22, m: { ...PAIR.m, w: 22.6 } };
+const MATCHES = { x: SCORE.x, z: 0, w: 19, h: 30, phi: 0.35, m: { x: SCORE.x, z: 0, w: 17, h: 24, phi: 0.37 } }, ROW = { x: 0, z: -0.4, w: 27, h: 26, phi: 0.35, m: { x: 0, z: 0.2, w: 22.6, h: 20, phi: 0.37 } };
+const me = text => ({ pos: { x: 0, y: 0.4, z: 0.1 }, text, voice: 'vos' }), him = text => ({ pos: { x: 0, y: 0.4, z: -1.6 }, text, voice: 'rival' });
 const say = (tag, ms = 1300) => ({ tag, ms, alone: true });
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
@@ -18,10 +21,11 @@ export function buildTruco() {
     list.splice(list.indexOf(id), 1); s.played.push([who, id, l]);
   } });
   const mio = id => play(0, id), suyo = id => play(1, id);
-  const deal = (mine, rival) => s => { Object.assign(s, { mine: [...mine], rival: [...rival], played: [], spread: [], open: false }); };
+  const deal = (mine, rival) => s => { Object.assign(s, { mine: [...mine], rival: [...rival], played: [], spread: [], open: false, solo: false }); };
+  const alone = (mine, rival) => s => { deal(mine, rival)(s); s.solo = true; };
   const add = (who, n) => s => { s.score[who] += n; };
   // Puntos sobre las cartas de la mano.
-  const handAt = (hand, id) => { const k = hand.indexOf(id) - (hand.length - 1) / 2; return { x: k * 5.95, y: 0.8, z: 19.6 + Math.abs(k) * 0.3 }; };
+  const handAt = (hand, id) => { const k = hand.indexOf(id) - (hand.length - 1) / 2; return { x: k * 5.95, y: 0.8, z: HANDS.far + 3.8 + Math.abs(k) * 0.3 }; };
   const pick = (hand, good, no) => hand.map(id => ({ pos: handAt(hand, id), name: cap(cardName(id)), good: id === good, no: no[id] }));
 
   // Cartas sueltas sobre la mesa, en renglones.
@@ -33,7 +37,7 @@ export function buildTruco() {
   const under1 = c => ({ x: c.x, y: 0.3, z: c.z + 4.1 });
   const spread = list => s => { Object.assign(s, { spread: list, mine: [], rival: [], played: [] }); };
 
-  const TOP4 = ['1e', '1b', '7e', '7o'], top4 = rows(TOP4, 2, 7.2, 11.6);
+  const TOP4 = ['1e', '1b', '7e', '7o'], top4 = rows(TOP4, 2, 8.8, 11.6);
   const mixed = [2, 0, 3, 1].map((k, i) => ({ id: TOP4[k], x: top4[i].x, z: top4[i].z }));
   const middle = rows(['3o', '2c', '1c', '12b', '11e', '10o'], 3, 7.2, 11.6), low = rows(['7b', '6c', '5o', '4e'], 2, 7.2, 11.6);
   const trap = rows(['12b', '2c'], 2, 8.4);
@@ -46,6 +50,7 @@ export function buildTruco() {
   const A = { mine: ['2b', '7o', '5c'], rival: ['12c', '3e', '6o'] }, B = { mine: ['3e', '6c', '1b'], rival: ['2o', '7e', '12o'] };
   const E = { mine: ['7o', '6o', '2b'], rival: ['5b', '4b', '12e'] }, F = { mine: ['7b', '4b', '5o'], rival: ['1o', '3c', '6e'] };
   const M = { mine: ['4c', '5o', '6e'], rival: ['12b', '11c', '2e'] }, FL = { mine: ['3c', '6c', '11c'], rival: ['4o', '7e', '10b'] };
+  const VUELTAS = ['Primera', 'Segunda'].map((text, i) => ({ pos: { x: LANE[i], y: 0.3, z: 10 }, text }));
   const parda = (...r) => s => { Object.assign(s, { mine: [], rival: [], spread: [], played: r.flatMap(([a, b], i) => [[0, a, i], [1, b, i]]) }); };
 
   const steps = [
@@ -56,7 +61,7 @@ export function buildTruco() {
       text: 'Los primeros 15 puntos son las malas. De ahí a 30, las buenas. Los tuyos son los de abajo: ¿cuántos tenés?',
       task: { options: [['12', false, 'Contá de nuevo: cada cuadrado cruzado son 5.'], ['17', true], ['20', false, 'Casi. El último cuadrado todavía no está completo.']],
         ok: 'Tres cuadrados y 2 sueltos: 17. Ya estás en las buenas. Tu rival, con 9, sigue en las malas.' } },
-    { ch: 0, title: 'Tres cartas para cada uno', shot: PLAY, set: s => (s.score = [0, 0]),
+    { ch: 0, title: 'Tres cartas para cada uno', shot: TALK, set: s => (s.score = [0, 0]),
       text: 'Se juega con cartas españolas, sin los 8, los 9 ni los comodines. En cada mano se reparten 3.',
       task: { button: 'Repartir', after: deal(A.mine, A.rival), ok: 'Las de abajo son tuyas. Quien no repartió es mano: juega primero, y eso le da ventaja en los empates.' } },
 
@@ -74,11 +79,11 @@ export function buildTruco() {
     { ch: 1, title: 'Y las más flojas', shot: PAIR, set: spread(low),
       text: 'Los 7 de basto y de copa son los 7 falsos: valen poco. Al final quedan los 6, los 5 y los 4.',
       tags: under(low, ['11. Los 7 falsos', '12. Los 6', '13. Los 5', '14. Los 4']) },
-    { ch: 1, title: '¿Cuál gana?', shot: { ...ROW, h: 15, w: 20 }, set: spread(trap),
+    { ch: 1, title: '¿Cuál gana?', shot: { ...ROW, h: 17, w: 20, m: { ...ROW.m, w: 17, h: 12 } }, set: spread(trap),
       text: 'Un 12 de basto contra un 2 de copa. Tocá la que gana.',
       task: { spots: trap.map(c => ({ pos: under1(c), name: cap(cardName(c.id)), good: c.id === '2c', no: 'Parece, pero no: las figuras están abajo de los 3, los 2 y los 1.' })),
         ok: 'El 2 mata al 12. El palo no importa, salvo en los 1 y los 7.' } },
-    { ch: 1, id: 'orden', title: 'El orden completo', shot: { x: 0, z: 0, w: 32, h: 31, phi: 0.25 }, set: spread(all),
+    { ch: 1, id: 'orden', title: 'El orden completo', shot: { x: 0, z: -0.6, w: 32, h: 38, phi: 0.25, m: { x: 0, z: 0, w: 33.4, h: 31, phi: 0.27 } }, set: spread(all),
       text: 'Tocá cualquiera para recordar su lugar. Las que tienen el mismo número empatan, salvo los 1 y los 7.',
       look: all.map((c, i) => ({ pos: under1(c), name: cap(cardName(c.id)), say: `${i + 1}. ${LEVEL[i]}` })) },
 
@@ -93,68 +98,68 @@ export function buildTruco() {
     { ch: 2, title: 'La tercera', shot: PLAY, set: s => suyo('6o').do(s), turns: [suyo('6o')],
       text: 'El rival ganó la segunda, así que tira primero: un 6. Te queda una sola carta.',
       task: { spots: pick(['7o'], '7o', {}), turns: [mio('7o'), { do: add(0, 1) }], ok: 'Ganaste dos de tres, y con eso la mano: 1 punto. Un fósforo para vos.' } },
-    { ch: 2, title: 'Si empatan, es parda', shot: PLAY, set: parda(['3c', '3b'], ['2o', '12e']), who: 'vos',
+    { ch: 2, title: 'Si empatan, es parda', shot: TIE, tags: VUELTAS, set: parda(['3c', '3b'], ['2o', '12e']), who: 'vos',
       text: 'Dos cartas de igual valor empatan. La primera salió parda y en la segunda tiraste un 2 contra un 12. ¿Quién ganó la mano?',
       task: { options: [['Yo', true], ['El rival', false, 'Fijate en la segunda: el 2 mata al 12.'], ['Falta la tercera', false, 'No hace falta. Con la primera parda, define la segunda.']],
-        ok: 'Con la primera parda, gana quien se lleva la segunda. Ya está: no se juega la tercera.' } },
-    { ch: 2, title: 'La primera vale más', shot: PLAY, set: parda(['3o', '2e'], ['6o', '6b']), who: 'vos',
+        ok: 'Con la primera parda, gana quien se lleva la segunda. Ya está: no se juega la tercera.', tags: VUELTAS } },
+    { ch: 2, title: 'La primera vale más', shot: TIE, tags: VUELTAS, set: parda(['3o', '2e'], ['6o', '6b']), who: 'vos',
       text: 'Ahora ganaste la primera y la segunda salió parda. ¿Quién ganó la mano?',
       task: { options: [['Yo', true], ['Nadie', false, 'Siempre gana alguien. ¿Quién se llevó la primera?'], ['Falta la tercera', false, 'No hace falta: quien ganó la primera ya tiene ventaja.']],
-        ok: 'Con cualquier empate después, gana quien se llevó la primera. ¿Y si las tres salen pardas? Gana el mano.' } },
+        ok: 'Con cualquier empate después, gana quien se llevó la primera. ¿Y si las tres salen pardas? Gana el mano.', tags: VUELTAS } },
 
-    { ch: 3, title: 'Cantá truco', shot: PLAY, set: deal(B.mine, B.rival),
+    { ch: 3, title: 'Cantá truco', shot: TALK, set: deal(B.mine, B.rival),
       text: 'Una mano vale 1 punto. Si alguien canta truco y el otro quiere, pasa a valer 2. Tenés ancho de basto, 3 y 6: hay con qué.',
       task: { button: 'Cantar truco', turns: [say(me('¡Truco!')), say(him('Quiero'))], ok: 'Quiso: la mano vale 2. Si te decía "no quiero", se terminaba ahí y te llevabas 1.' } },
-    { ch: 3, title: 'Te suben la apuesta', shot: PLAY, turns: [say(him('¡Quiero retruco!'))],
+    { ch: 3, title: 'Te suben la apuesta', shot: TALK, turns: [say(him('¡Quiero retruco!'))],
       text: 'Quien quiso puede subir. Retruco vale 3 y vale cuatro vale 4. Tenés ancho de basto, 3 y 6. ¿Qué le decís?',
       task: { options: [['Quiero', true], ['No quiero', false, 'Con el ancho de basto y un 3 conviene pelearla. Si no querés, se lleva 2.'], ['¡Quiero vale cuatro!', false, 'Se puede, y él tendría que contestar. Pero el ancho de espada puede estar del otro lado. Esta vez, con querer alcanza.']],
         turns: [say(me('Quiero'))], ok: 'La mano ahora vale 3. Solo puede subir quien dijo el último "quiero": o sea, vos.' } },
-    { ch: 3, title: 'A jugarla', shot: PLAY,
+    { ch: 3, title: 'A jugarla', shot: TALK,
       text: 'Sos mano, así que arrancás. Mirá cómo se define.',
-      task: { button: 'Jugar la mano', turns: [mio('3e'), suyo('2o'), mio('6c'), suyo('7e'), suyo('12o'), mio('1b'), { do: add(0, 3) }],
+      task: { button: 'Jugar la mano', shot: PLAY, turns: [mio('3e'), suyo('2o'), mio('6c'), suyo('7e'), suyo('12o'), mio('1b'), { do: add(0, 3) }],
         ok: 'El 3 ganó la primera, el 7 de espada la segunda y tu ancho de basto la tercera. Son 3 puntos.' } },
-    { ch: 3, title: '¿Cuánto se pierde?', shot: PLAY, turns: [say(him('¡Truco!'))], set: deal(['4e', '10c', '6b'], ['3b', '1o', '5e']),
+    { ch: 3, title: '¿Cuánto se pierde?', shot: TALK, turns: [say(him('¡Truco!'))], set: deal(['4e', '10c', '6b'], ['3b', '1o', '5e']),
       text: 'Nueva mano, y te cantan truco. Si no querés, ¿cuántos puntos se lleva el rival?',
       task: { options: [['Ninguno', false, 'Algo se lleva: no querer tiene su precio.'], ['1 punto', true], ['2 puntos', false, 'Serían 2 si querías y perdías la mano.']],
         turns: [say(me('No quiero')), { do: add(1, 1) }], ok: 'No querer cuesta lo que valía antes de subir: truco 1, retruco 2, vale cuatro 3.' } },
 
-    { ch: 4, title: 'El envido va aparte', shot: HAND, set: deal(E.mine, E.rival),
+    { ch: 4, title: 'El envido va aparte', shot: HAND, set: alone(E.mine, E.rival),
       text: 'Es otra apuesta: quién suma más con dos cartas del mismo palo. Tocá las dos que son del mismo palo.',
       task: { collect: E.mine.map(id => ({ pos: handAt(E.mine, id), name: cap(cardName(id)), ...(id === '2b' ? { no: 'Esa es de basto. Buscá las dos de oro.' } : { say: 'Esa es de oro. Falta la otra.' }) })),
         raise: ['7o', '6o'], ok: 'Dos del mismo palo valen 20 más sus números: 20 + 7 + 6 son 33. Es el máximo que existe.' } },
-    { ch: 4, title: 'Las figuras valen cero', shot: HAND, set: deal(['12c', '5c', '3e'], E.rival), points: 25,
+    { ch: 4, title: 'Las figuras valen cero', shot: HAND, set: alone(['12c', '5c', '3e'], E.rival), points: 25,
       text: 'Para el envido, el 10, el 11 y el 12 valen 0. ¿Cuánto tenés acá?',
       task: { options: [['37', false, 'El 12 no suma 12: para el envido vale 0.'], ['25', true], ['28', false, 'El 3 es de espada. Contá solo las dos de copa.']], raise: ['12c', '5c'], ok: '20 + 0 + 5 son 25.' } },
-    { ch: 4, title: 'Sin dos del mismo palo', shot: HAND, set: deal(['7e', '4c', '11b'], E.rival), points: 7,
+    { ch: 4, title: 'Sin dos del mismo palo', shot: HAND, set: alone(['7e', '4c', '11b'], E.rival), points: 7,
       text: 'Si las tres son de distinto palo, no se suman los 20: vale solo tu carta más alta. ¿Cuánto tenés?',
       task: { options: [['31', false, 'Los 20 van solo con dos cartas del mismo palo.'], ['11', false, 'El 11 es figura: vale 0.'], ['7', true]], raise: ['7e'], ok: 'Tenés 7. Con tan poco conviene callarse, o mentir.' } },
-    { ch: 4, title: 'Cantá envido', shot: PLAY, set: deal(E.mine, E.rival),
+    { ch: 4, title: 'Cantá envido', shot: TALK, set: deal(E.mine, E.rival),
       text: 'Se canta en la primera, antes de tirar tu carta. Tenés 33: aprovechalo.',
       task: { button: 'Cantar envido', turns: [say(me('¡Envido!')), say(him('Quiero')), say(me('Treinta y tres')), say(him('Son buenas')), { do: add(0, 2) }],
         ok: '"Son buenas" quiere decir que perdió: tenía 29. El envido vale 2. Si empatan, gana el mano. Y ahora se juegan las cartas.' } },
-    { ch: 4, title: 'Se puede subir', shot: PLAY,
+    { ch: 4, title: 'Se puede subir', shot: TALK,
       text: 'Envido suma 2 y real envido suma 3. Si no se quiere, vale lo que ya estaba cantado, o 1 si recién empezaba. Cantaron envido, real envido y quiero. ¿Cuánto vale?',
       task: { options: [['3', false, 'Se suman los dos cantos, no solo el último.'], ['5', true], ['6', false, 'Envido son 2 y real envido son 3.']], ok: '2 + 3 son 5. Si no lo querían, eran 2: los del envido que ya estaba.' } },
-    { ch: 4, title: 'La falta envido', shot: MATCHES, set: s => { s.keep = s.score; s.score = [22, 18]; }, falta: [22, 18, 8],
+    { ch: 4, title: 'La falta envido', shot: MATCHES, set: s => { s.keep = s.score; s.score = [22, 18]; s.mine = []; s.rival = []; }, falta: [22, 18, 8],
       text: 'Depende de la mesa: arréglenlo antes. Lo común: con los dos en las malas, va el partido. Si no, vale lo que le falta para 30 al que va ganando. ¿Cuánto vale con 22 a 18?',
       task: { options: [['12', false, 'Eso le falta a quien va perdiendo.'], ['8', true], ['30', false, 'No: solo lo que le falta al que va ganando.']], ok: 'De 22 a 30 faltan 8. Si la gana quien va adelante, se termina el partido.' } },
-    { ch: 4, title: 'El envido está primero', shot: PLAY, set: s => { s.score = s.keep; deal(F.mine, F.rival)(s); }, turns: [say(him('¡Truco!'))],
+    { ch: 4, title: 'El envido está primero', shot: TALK, set: s => { s.score = s.keep; deal(F.mine, F.rival)(s); }, turns: [say(him('¡Truco!'))],
       text: 'Te cantan truco de entrada, pero tenés 31 de envido. ¿Qué le decís?',
       task: { options: [['¡El envido está primero!', true], ['Quiero', false, 'Si querés el truco, ya no podés cantar envido. Y tenés 31.'], ['No quiero', false, 'Así perdés 1 punto sin aprovechar tus 31.']],
         turns: [say(me('¡El envido está primero!')), say(him('No quiero')), { do: add(0, 1) }], ok: 'No quiso: 1 punto para vos. Primero se resuelve el envido y después contestás el truco.' } },
 
-    { ch: 5, title: 'Acá se miente', shot: PLAY, set: deal(M.mine, M.rival),
+    { ch: 5, title: 'Acá se miente', shot: TALK, set: deal(M.mine, M.rival),
       text: 'Un 4, un 5 y un 6: no le ganás a nadie. Pero el rival no lo sabe. Cantá igual.',
       task: { button: 'Cantar truco', turns: [say(me('¡Truco!')), say(him('No quiero')), { do: add(0, 1) }], ok: 'Se achicó y ganaste 1 punto con las peores cartas. Y no tenés que mostrarlas.' } },
-    { ch: 5, title: 'A veces no te creen', shot: PLAY, set: deal(['4e', '6o', '5b'], ['1e', '3c', '2b']), turns: [say(me('¡Truco!')), say(him('¡Quiero retruco!'))],
+    { ch: 5, title: 'A veces no te creen', shot: TALK, set: deal(['4e', '6o', '5b'], ['1e', '3c', '2b']), turns: [say(me('¡Truco!')), say(him('¡Quiero retruco!'))],
       text: 'Probaste de nuevo y esta vez te subió. Tenés un 4, un 6 y un 5. ¿Qué hacés?',
       task: { options: [['Quiero', false, 'Valiente, pero con estas cartas perderías 3.'], ['No quiero', true]], turns: [say(me('No quiero')), { do: add(1, 2) }],
         ok: 'Perdiste 2 en vez de 3. También podés "irte al mazo": dejás la mano y el rival cobra lo que estaba en juego.' } },
 
-    { ch: 6, title: 'La flor', shot: HAND, set: deal(FL.mine, FL.rival),
+    { ch: 6, title: 'La flor', shot: HAND, set: alone(FL.mine, FL.rival),
       text: 'En general no se usa, así que arréglenlo antes de empezar. Es tener las tres cartas del mismo palo, como estas de copa.',
-      task: { button: 'Cantar flor', shot: PLAY, turns: [say(me('¡Flor!')), { do: add(0, 3) }], ok: 'Vale 3 puntos, y en esa mano no se juega el envido. Si juegan sin flor, contás el envido con tus dos mejores.' } },
-    { ch: 6, title: 'Flor contra flor', shot: HAND, flor: 29,
+      task: { button: 'Cantar flor', shot: TALK, turns: [{ do: s => { s.solo = false; } }, say(me('¡Flor!')), { do: add(0, 3) }], ok: 'Vale 3 puntos, y en esa mano no se juega el envido. Si juegan sin flor, contás el envido con tus dos mejores.' } },
+    { ch: 6, title: 'Flor contra flor', shot: HAND, set: s => (s.solo = true), flor: 29,
       text: 'Si los dos tienen, gana la más alta: 20 más las tres cartas. ¿Cuánto vale la tuya?',
       task: { options: [['40', false, 'El 11 es figura: vale 0.'], ['26', false, 'Te faltó sumar una carta.'], ['29', true]], raise: FL.mine,
         ok: '20 + 3 + 6 + 0 son 29. También se puede subir, con contraflor y contraflor al resto. Cuánto valen cambia según la mesa.' } },
@@ -166,11 +171,11 @@ export function buildTruco() {
       text: 'Con tu compañero se avisan las cartas con gestos, sin que los vean. Tocá cada una. Pueden cambiar un poco según dónde juegues.',
       look: signs.map((c, i) => ({ pos: under1(c), name: cap(cardName(c.id)), say: SIGNS[i] })) },
 
-    { ch: 8, title: '¿Cuál es la más fuerte?', shot: { ...ROW, h: 15 }, set: spread(rows(['1c', '3b', '7c'], 3, 7.6)),
+    { ch: 8, title: '¿Cuál es la más fuerte?', shot: { ...ROW, h: 17, m: { ...ROW.m, w: 23, h: 12 } }, set: spread(rows(['1c', '3b', '7c'], 3, 7.6)),
       quiz: [['El 1 de copa', false, 'Es un ancho falso: pierde contra los 3 y los 2.'], ['El 3 de basto', true, 'Bien. El 1 de copa y el 7 de copa son falsos.'], ['El 7 de copa', false, 'Es un 7 falso. Los buenos son el de espada y el de oro.']] },
-    { ch: 8, title: 'Los dos tienen 27 de envido y vos sos mano. ¿Quién gana?', shot: PLAY, set: deal(['5e', '2e', '10b'], ['4o', '3o', '11c']),
+    { ch: 8, title: 'Los dos tienen 27 de envido y vos sos mano. ¿Quién gana?', shot: TALK, set: deal(['5e', '2e', '10b'], ['4o', '3o', '11c']),
       quiz: [['Yo', true, 'Eso: en el envido, el empate es del mano.'], ['El rival', false, 'El empate tiene dueño: el que juega primero.'], ['Nadie', false, 'Siempre lo gana alguien.']] },
-    { ch: 8, title: 'Cantaste truco, te dicen retruco y querés. ¿Cuánto vale la mano?', shot: PLAY,
+    { ch: 8, title: 'Cantaste truco, te dicen retruco y querés. ¿Cuánto vale la mano?', shot: TALK,
       quiz: [['2 puntos', false, 'Eso vale el truco solo.'], ['3 puntos', true, 'Bien: truco 2, retruco 3, vale cuatro 4.'], ['4 puntos', false, 'Eso es el vale cuatro.']] },
     { ch: 8, title: 'Ya sabés jugar al truco', shot: ROW, set: spread(top4), end: true, cheer: true,
       text: 'Lo que falta se aprende jugando: cuándo cantar, cuándo callarse y cuándo mentir. Si te trabás con las cartas, volvé a mirar el orden.' },
